@@ -1,0 +1,5754 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
+    <title>מחסן - גדוד 6917</title>
+    <!-- Installable app (home screen) -->
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#0E1B33">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'IBM Plex Sans Hebrew', 'Segoe UI', Tahoma, Arial, sans-serif;
+        }
+
+        /* Palette from the unit emblem: asphalt (header), insignia blue (actions), paper, line, brass (hairline only), ink */
+        :root {
+            --brand-navy: #121A2B;          /* asphalt */
+            --brand-navy-hover: #1E2A42;
+            --brand-blue: #1F5FAE;          /* insignia blue */
+            --brand-blue-deep: #174A88;
+            --brand-blue-tint: #EAF1FA;
+            --brand-blue-wash: #F5F8FC;
+            --brand-gold: #B8912F;          /* brass */
+            --brand-gold-light: #E7D6A6;
+            --brand-gold-deep: #8E6F22;
+            --ink: #1B2433;
+            --ink-muted: #5B6576;
+            --surface-muted: #EEF1F5;
+            --border-soft: #DCE2EA;
+            --page-bg: #F4F6F9;
+        }
+
+        body {
+            background-color: var(--page-bg);
+            min-height: 100vh;
+        }
+
+        /* Header: dark navy into the emblem's blue, with a gold accent line */
+        .header {
+            position: relative;
+            background: linear-gradient(120deg, #070E1C 0%, var(--brand-navy) 45%, var(--brand-blue-deep) 100%);
+            color: white;
+            padding: 14px 40px;
+            border-bottom: 3px solid var(--brand-gold);
+            box-shadow: 0 6px 20px rgba(7, 14, 28, 0.35);
+        }
+
+        .header-content {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+        }
+
+        .logo {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            box-shadow: 0 0 0 2px var(--brand-gold), 0 4px 14px rgba(0, 0, 0, 0.45);
+        }
+
+        .header h1 {
+            font-size: 26px;
+            font-weight: 700;
+            letter-spacing: 0.3px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            padding: 16px 40px;
+            background: white;
+            border-bottom: 1px solid var(--border-soft);
+            box-shadow: 0 2px 8px rgba(14, 27, 51, 0.04);
+        }
+
+        .tab-button {
+            padding: 11px 26px;
+            border: 1px solid transparent;
+            background: var(--surface-muted);
+            color: var(--ink);
+            font-size: 16px;
+            font-weight: 600;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .tab-button:hover {
+            background: var(--border-soft);
+        }
+
+        .tab-button.active {
+            background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-blue) 100%);
+            color: white;
+            box-shadow: inset 0 -3px 0 var(--brand-gold), 0 4px 12px rgba(14, 27, 51, 0.2);
+        }
+
+        .container {
+            padding: 30px 40px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .actions-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        /* Primary "add" action in the emblem's gold */
+        .add-button {
+            padding: 12px 25px;
+            background: linear-gradient(180deg, var(--brand-gold-light) 0%, var(--brand-gold) 55%, var(--brand-gold-deep) 100%);
+            color: var(--ink);
+            border: 1px solid var(--brand-gold-deep);
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            box-shadow: 0 3px 10px rgba(168, 126, 30, 0.3);
+            transition: filter 0.2s, transform 0.1s;
+        }
+
+        .add-button:hover {
+            filter: brightness(1.05);
+        }
+
+        .add-button:active {
+            transform: translateY(1px);
+        }
+
+        .search-box {
+            padding: 10px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+            width: 250px;
+        }
+
+        .filter-controls,
+        .filter-panel {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        /* Filters are chosen in the filter panel (several per group), so the desktop filter
+           dropdowns are hidden and the "סינון" button shows everywhere. The sort dropdown stays. */
+        .filter-panel select:not(.sort-select) {
+            display: none;
+        }
+
+        .filter-toggle-btn {
+            display: inline-flex;
+            align-items: center;
+            padding: 10px 16px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        /* Mobile-only control */
+        .exit-search-btn {
+            display: none;
+        }
+
+        .phone-actions {
+            display: inline-flex;
+            gap: 8px;
+            align-items: center;
+        }
+
+        .phone-link {
+            color: var(--brand-blue-deep);
+            text-decoration: none;
+            direction: ltr;
+            white-space: nowrap;
+        }
+
+        /* Round call / WhatsApp buttons, same size */
+        .contact-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            transition: transform 0.15s ease, filter 0.15s ease;
+        }
+
+        .contact-button svg {
+            width: 19px;
+            height: 19px;
+            fill: currentColor;
+        }
+
+        .contact-button:hover {
+            filter: brightness(0.95);
+        }
+
+        .contact-button:active {
+            transform: scale(0.92);
+        }
+
+        .contact-button.call {
+            background: var(--brand-blue-tint);
+            color: var(--brand-blue-deep);
+        }
+
+        .contact-button.whatsapp {
+            background: #e3f7ea;
+            color: #1FAF54;
+        }
+
+        .data-table {
+            width: 100%;
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .data-table th,
+        .data-table td {
+            padding: 15px 20px;
+            text-align: right;
+            border-bottom: 1px solid #eee;
+        }
+
+        .data-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: var(--brand-blue);
+        }
+
+        .data-table tr:hover {
+            background: #f8f9fa;
+        }
+
+        .data-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .status-badge {
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .status-badge-button {
+            border: none;
+            font-family: inherit;
+            cursor: pointer;
+        }
+
+        .status-badge-button:hover {
+            filter: brightness(0.95);
+        }
+
+        .status-available {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-in-use {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-maintenance {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-graded {
+            background: #e2e3e5;
+            color: #383d41;
+        }
+
+        .status-on-base {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .status-sick {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .status-refresher {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .status-working {
+            background: #cce5ff;
+            color: #004085;
+        }
+
+        .work-fields {
+            display: none;
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .work-fields.active {
+            display: block;
+        }
+
+        .mastab-fields {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        .mastab-fields h3 {
+            margin: 0 0 12px 0;
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-copy,
+        .btn-edit,
+        .btn-delete {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            transition: opacity 0.3s;
+        }
+
+        .btn-edit {
+            background: #007bff;
+            color: white;
+        }
+
+        .btn-delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .btn-copy {
+            background: #6c757d;
+            color: white;
+        }
+
+        .btn-edit:hover,
+        .btn-delete:hover,
+        .btn-copy:hover {
+            opacity: 0.8;
+        }
+
+        .bulk-actions-bar {
+            display: none;
+            background: var(--brand-blue);
+            color: white;
+            padding: 10px 15px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            align-items: center;
+            gap: 15px;
+        }
+        .bulk-actions-bar.active { display: flex; }
+        .bulk-edit-btn { background: white; color: var(--brand-blue); border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .bulk-copy-btn { background: #6c757d; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+        .selected-hidden-note {
+            opacity: 0.85;
+            font-size: 13px;
+        }
+
+        .mobile-select-all { display: none; }
+        @media (max-width: 768px) {
+            .mobile-select-all {
+                display: flex;
+                align-items: center;
+                gap: 10px;
+                margin-bottom: 10px;
+                padding: 10px 15px;
+                background: #f8f9fa;
+                border-radius: 8px;
+            }
+            .mobile-select-all label {
+                font-weight: 500;
+                color: var(--ink);
+            }
+            .mobile-select-all input[type="checkbox"] {
+                width: 20px;
+                height: 20px;
+            }
+        }
+
+        .copy-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #28a745;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 14px;
+            z-index: 2000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            pointer-events: none;
+        }
+
+        .copy-toast.show {
+            opacity: 1;
+        }
+
+        .copy-toast.error {
+            background: #dc3545;
+            width: max-content;
+            max-width: calc(100% - 32px);
+            text-align: center;
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .modal-header h2 {
+            color: var(--ink);
+        }
+
+        .close-button {
+            background: none;
+            border: none;
+            font-size: 28px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #333;
+        }
+
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: var(--brand-navy);
+        }
+
+        .select-with-add {
+            display: flex;
+            gap: 8px;
+        }
+
+        .form-group .select-with-add select {
+            flex: 1;
+            width: auto;
+        }
+
+        .add-option-btn {
+            flex: 0 0 auto;
+            width: 46px;
+            border: 1px solid var(--border-soft);
+            background: var(--surface-muted);
+            color: var(--ink);
+            border-radius: 8px;
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .add-option-btn:hover {
+            background: var(--border-soft);
+        }
+
+        /* In-place editors in an opened driver row */
+        .cell-edit {
+            display: inline-flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .inline-editor {
+            min-width: 0;
+            max-width: 220px;
+            padding: 7px 10px;
+            background: white;
+            color: #333;
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .inline-editor:focus {
+            outline: none;
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 2px rgba(31, 107, 191, 0.2);
+        }
+
+        .inline-checkbox,
+        .cell-edit .permit-chip input {
+            width: 20px;
+            height: 20px;
+            accent-color: var(--brand-blue);
+        }
+
+        .cell-edit .permit-options {
+            justify-content: flex-end;
+        }
+
+        .inline-hint {
+            color: #999;
+            font-size: 13px;
+        }
+
+        /* Desktop: opened driver's editors in a panel under the row */
+        .data-table tr.expanded,
+        .data-table tr.editing,
+        .data-table tr.person-edit-row,
+        .data-table tr.person-edit-row:hover,
+        .data-table tr.car-edit-row,
+        .data-table tr.car-edit-row:hover {
+            background: var(--brand-blue-wash);
+        }
+
+        .data-table tr.person-edit-row td,
+        .data-table tr.car-edit-row td {
+            padding: 16px 20px 20px;
+        }
+
+        /* Copy/delete inside the car edit panel are for phones (desktop has them in the row) */
+        .edit-panel-actions {
+            display: none;
+        }
+
+        .inline-edit-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 14px 20px;
+            cursor: default;
+            /* The panel spans the whole (scrollable) table; keep its fields within the visible part */
+            position: sticky;
+            right: 20px;
+            max-width: calc(100vw - 150px);
+        }
+
+        .inline-edit-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .inline-edit-label {
+            color: #666;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .inline-edit-grid .cell-edit {
+            justify-content: flex-start;
+        }
+
+        .inline-edit-grid .inline-editor {
+            width: 100%;
+            max-width: none;
+            min-width: 0;
+        }
+
+        .inline-edit-grid .permit-options {
+            justify-content: flex-start;
+        }
+
+        /* Wide tables scroll sideways inside their box instead of widening the page */
+        .table-scroll {
+            overflow-x: auto;
+            border-radius: 10px;
+        }
+
+        .rename-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            margin-inline-start: 4px;
+            padding: 0;
+            background: #eef2f6;
+            border: none;
+            border-radius: 50%;
+            font-size: 13px;
+            vertical-align: middle;
+            cursor: pointer;
+        }
+
+        .rename-button:hover {
+            background: #dde5ee;
+        }
+
+        /* Notice: pulsing ! badge, orange row edge, and the notice pop-up text */
+        .notice-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 24px;
+            height: 24px;
+            margin-inline-start: 6px;
+            padding: 0;
+            background: #f97316;
+            color: white;
+            border: none;
+            border-radius: 50%;
+            font-size: 15px;
+            font-weight: 800;
+            line-height: 1;
+            vertical-align: middle;
+            cursor: pointer;
+            animation: notice-pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes notice-pulse {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25); }
+            50% { box-shadow: 0 0 0 7px rgba(249, 115, 22, 0.08); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .notice-badge {
+                animation: none;
+                box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.25);
+            }
+        }
+
+        .data-table tr.has-notice > td:first-child {
+            box-shadow: inset -4px 0 0 #f97316;
+        }
+
+        .notice-inline-text {
+            color: #c2410c;
+            font-weight: 600;
+        }
+
+        .notice-text {
+            margin-bottom: 18px;
+            padding: 14px 16px;
+            background: #fff7ed;
+            color: #9a3412;
+            border: 1px solid #fed7aa;
+            border-radius: 10px;
+            font-size: 17px;
+            line-height: 1.5;
+            white-space: pre-wrap;
+        }
+
+        /* סגל: a distinct navy badge with a brass label */
+        .staff-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            margin-inline-start: 6px;
+            background: var(--brand-navy);
+            color: #E7D6A6;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-align: middle;
+            flex-shrink: 0;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .staff-badge {
+                background: #2A3550;
+                color: #E7CD86;
+            }
+        }
+
+        .only-child-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            margin-inline-start: 6px;
+            background: #fde8d7;
+            color: #9a4a0b;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-align: middle;
+        }
+
+        .form-group .checkbox-label {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        .form-group .checkbox-label input {
+            width: 22px;
+            height: 22px;
+        }
+
+        .permit-field {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+        }
+
+        .permit-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .permit-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 8px 12px;
+            background: #f8f9fa;
+            color: #333;
+            border: 1px solid var(--border-soft);
+            border-radius: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .form-group .permit-chip input {
+            width: 18px;
+            height: 18px;
+            padding: 0;
+        }
+
+        .permit-chip:has(input:checked) {
+            background: var(--brand-blue-tint);
+            border-color: var(--brand-blue);
+            color: var(--brand-blue-deep);
+            font-weight: 600;
+        }
+
+        .permit-empty {
+            color: #888;
+            font-size: 14px;
+            padding: 10px 0;
+        }
+
+        .add-option-btn.permit-add-btn {
+            height: 40px;
+        }
+
+        /* Filter sheet chips and active-filter row */
+        .filter-section {
+            margin-bottom: 18px;
+        }
+
+        .filter-section h3 {
+            margin-bottom: 8px;
+            color: #666;
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .filter-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .filter-chip {
+            padding: 8px 14px;
+            background: #f8f9fa;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+            border-radius: 20px;
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .filter-chip.selected {
+            background: var(--brand-blue);
+            border-color: var(--brand-blue);
+            color: white;
+            font-weight: 600;
+        }
+
+        .filter-sheet-footer {
+            position: sticky;
+            bottom: 0;
+            display: flex;
+            gap: 10px;
+            padding: 12px 0 4px;
+            background: white;
+            border-top: 1px solid #eee;
+        }
+
+        .filter-sheet-footer .dialog-cancel-btn {
+            flex: 1;
+        }
+
+        .filter-sheet-footer .submit-button {
+            flex: 2;
+        }
+
+        .active-filters {
+            display: none;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 12px;
+        }
+
+        .active-filters.visible {
+            display: flex;
+        }
+
+        .active-filter-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 8px 6px 12px;
+            background: var(--brand-blue-tint);
+            color: var(--brand-blue-deep);
+            border: 1px solid var(--brand-blue);
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .active-filter-chip .remove-filter-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            background: var(--brand-blue);
+            color: white;
+            border-radius: 50%;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+        .active-filters-count {
+            color: #666;
+            font-size: 14px;
+        }
+
+        .clear-filters-link {
+            background: none;
+            border: none;
+            color: #dc3545;
+            font-size: 14px;
+            text-decoration: underline;
+            cursor: pointer;
+        }
+
+        .actions-button-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .import-button {
+            padding: 12px 20px;
+            background: white;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .import-button:hover {
+            background: var(--surface-muted);
+        }
+
+        /* Custom checklists */
+        .tabs {
+            align-items: center;
+        }
+
+        .checklist-tab-buttons {
+            display: contents;
+        }
+
+        .tab-button.new-list-btn {
+            background: transparent;
+            border: 1px dashed var(--brand-blue);
+            color: var(--brand-blue);
+        }
+
+        .checklist-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .checklist-header h2 {
+            color: var(--ink);
+            font-size: 24px;
+        }
+
+        .checklist-header-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .checklist-action-btn {
+            padding: 8px 14px;
+            background: white;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .checklist-action-btn:hover {
+            background: var(--surface-muted);
+        }
+
+        .checklist-action-btn.share {
+            background: #e8f7ee;
+            color: #1e7e34;
+            border-color: #a3d9b1;
+            font-weight: 600;
+        }
+
+        .checklist-action-btn.danger {
+            color: #dc3545;
+            border-color: #f1b0b7;
+        }
+
+        .checklist-progress {
+            background: white;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 15px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .checklist-progress-text {
+            font-weight: 600;
+            color: var(--ink);
+            margin-bottom: 8px;
+        }
+
+        .checklist-progress-bar {
+            height: 8px;
+            background: var(--surface-muted);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        #checklist-progress-fill {
+            height: 100%;
+            width: 0;
+            background: #28a745;
+            transition: width 0.3s ease;
+        }
+
+        .checklist-toolbar {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .segmented {
+            display: flex;
+            background: var(--surface-muted);
+            border-radius: 8px;
+            padding: 3px;
+        }
+
+        .segmented button {
+            padding: 8px 14px;
+            background: transparent;
+            color: var(--ink);
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .segmented button.active {
+            background: white;
+            font-weight: 600;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .checklist-sort {
+            padding: 9px 12px;
+            background: white;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .checklist-rows {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .checklist-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 10px 16px;
+            border-bottom: 1px solid #eee;
+        }
+
+        .checklist-row:last-child {
+            border-bottom: none;
+        }
+
+        .checklist-row.checked {
+            background: #f0faf3;
+        }
+
+        .checklist-check {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex: 1;
+            min-height: 36px;
+            cursor: pointer;
+        }
+
+        .checklist-check input {
+            width: 22px;
+            height: 22px;
+            flex-shrink: 0;
+            accent-color: #28a745;
+        }
+
+        .checklist-name {
+            font-weight: 600;
+            color: var(--ink);
+        }
+
+        .checklist-subtitle {
+            color: #666;
+            font-size: 13px;
+        }
+
+        .checklist-time {
+            font-size: 12px;
+            color: #28a745;
+        }
+
+        .checklist-comment {
+            width: 40%;
+            max-width: 360px;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .confirm-message {
+            white-space: pre-line;
+            margin-bottom: 20px;
+            color: #333;
+            line-height: 1.5;
+        }
+
+        .submit-button.danger-button {
+            background: #dc3545;
+        }
+
+        .submit-button.danger-button:hover {
+            background: #c82333;
+        }
+
+        /* Small dialogs: text input and copy choice */
+        .modal-content.dialog-content {
+            max-width: 400px;
+        }
+
+        .dialog-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .dialog-actions .submit-button {
+            flex: 1;
+        }
+
+        .dialog-cancel-btn {
+            flex: 1;
+            padding: 14px;
+            background: var(--surface-muted);
+            color: var(--ink);
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        .choice-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .choice-button {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 4px;
+            padding: 16px;
+            background: #f8f9fa;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+            border-radius: 10px;
+            font-size: 17px;
+            font-weight: 600;
+            text-align: right;
+            cursor: pointer;
+        }
+
+        .choice-button:hover {
+            background: var(--brand-blue-tint);
+            border-color: var(--brand-blue);
+        }
+
+        .choice-button small {
+            font-size: 13px;
+            font-weight: 400;
+            color: #666;
+        }
+
+        .submit-button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-blue-deep) 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: filter 0.2s;
+        }
+
+        .submit-button:hover {
+            filter: brightness(1.15);
+        }
+
+        .stats-bar {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 20px 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            flex: 1;
+        }
+
+        .stat-card h3 {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        .stat-card .number {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+
+        .stat-card {
+            cursor: pointer;
+            transition: transform 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card.active {
+            border: 2px solid var(--brand-blue);
+            background: var(--brand-blue-tint);
+            box-shadow: inset 0 -3px 0 var(--brand-gold);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .empty-state h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        /* Mobile Responsive Styles */
+        @media (max-width: 768px) {
+            .header {
+                padding: 15px 20px;
+            }
+
+            .header h1 {
+                font-size: 20px;
+            }
+
+            .logo {
+                width: 48px;
+                height: 48px;
+            }
+
+            .tabs {
+                padding: 15px 20px;
+                gap: 8px;
+            }
+
+            .tab-button {
+                padding: 10px 20px;
+                font-size: 14px;
+                flex: 1 0 auto;
+                text-align: center;
+                white-space: nowrap;
+            }
+
+            /* Tabs scroll sideways once custom lists are added */
+            .tabs {
+                overflow-x: auto;
+                scrollbar-width: none;
+            }
+
+            .tabs::-webkit-scrollbar {
+                display: none;
+            }
+
+            .checklist-header h2 {
+                font-size: 20px;
+            }
+
+            .checklist-header-actions {
+                width: 100%;
+                gap: 6px;
+            }
+
+            .data-table tr.expanded td .cell-edit {
+                flex: 1;
+            }
+
+            /* Rows with a notice get an orange edge along the whole card */
+            .data-table tr.has-notice {
+                box-shadow: inset -4px 0 0 #f97316;
+            }
+
+            .data-table tr.has-notice > td:first-child {
+                box-shadow: none;
+            }
+
+            /* Opened car: edit panel under the row */
+            .data-table tr.editing::after {
+                transform: rotate(180deg);
+            }
+
+            .data-table tr.car-edit-row {
+                display: block;
+                padding: 4px 12px 14px;
+            }
+
+            .data-table tr.car-edit-row td {
+                display: block !important;
+                width: 100%;
+                max-height: none !important;
+                opacity: 1 !important;
+                padding: 0 !important;
+            }
+
+            .data-table tr.car-edit-row .inline-edit-grid {
+                position: static;
+                max-width: none;
+                /* minmax(0, …) lets a filled date field shrink instead of pushing the panel past the card */
+                grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+                gap: 12px;
+            }
+
+            .data-table tr.car-edit-row .edit-panel-actions {
+                display: flex;
+                grid-column: 1 / -1;
+                gap: 8px;
+            }
+
+            .data-table tr.car-edit-row .edit-panel-actions button {
+                flex: 1;
+                min-height: 44px;
+                font-size: 15px;
+                border-radius: 8px;
+            }
+
+            /* Bigger tap targets on phones */
+            .contact-button {
+                width: 40px;
+                height: 40px;
+            }
+
+            .contact-button svg {
+                width: 21px;
+                height: 21px;
+            }
+
+            .data-table tr.expanded .inline-editor {
+                width: 100%;
+                max-width: 230px;
+            }
+
+            .checklist-action-btn {
+                flex: 1;
+                padding: 9px 4px;
+                font-size: 13px;
+                white-space: nowrap;
+            }
+
+            .checklist-row {
+                flex-wrap: wrap;
+                gap: 6px 12px;
+                padding: 10px 12px;
+            }
+
+            .checklist-comment {
+                width: 100%;
+                max-width: none;
+            }
+
+            .segmented,
+            .checklist-sort {
+                width: 100%;
+            }
+
+            .segmented button {
+                flex: 1;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            /* Stat cards become one horizontally scrollable row of chips */
+            .stats-bar {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+                gap: 8px;
+                margin: 0 -15px 15px;
+                padding: 2px 15px;
+                scrollbar-width: none;
+            }
+
+            .stats-bar::-webkit-scrollbar {
+                display: none;
+            }
+
+            .stat-card {
+                flex: 0 0 auto;
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 8px 14px;
+                border-radius: 20px;
+                border: 2px solid transparent;
+            }
+
+            .stat-card:hover {
+                transform: none;
+            }
+
+            .stat-card.active {
+                border-color: var(--brand-blue);
+            }
+
+            .stat-card h3 {
+                font-size: 13px;
+                margin: 0;
+                white-space: nowrap;
+            }
+
+            .stat-card .number {
+                font-size: 16px;
+            }
+
+            .actions-bar {
+                flex-direction: column;
+                gap: 10px;
+                align-items: stretch;
+            }
+
+            /* Search stays visible; the dropdown filters open from a button */
+            .filter-controls {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-controls .search-container {
+                order: 1;
+            }
+
+            .filter-panel {
+                order: 2;
+                display: none;
+                grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+                gap: 8px;
+            }
+
+            .filter-panel.open {
+                display: grid;
+            }
+
+            .filter-toggle-btn {
+                display: flex;
+                align-items: center;
+                gap: 6px;
+                padding: 0 14px;
+                background: var(--surface-muted);
+                color: var(--ink);
+                border: 1px solid var(--border-soft);
+                border-radius: 8px;
+                font-size: 15px;
+                font-weight: 500;
+                white-space: nowrap;
+                cursor: pointer;
+            }
+
+            .filter-toggle-btn.has-active-filters {
+                background: var(--brand-blue);
+                border-color: var(--brand-blue);
+                color: white;
+            }
+
+            .actions-bar select,
+            .actions-bar input {
+                width: 100% !important;
+                font-size: 16px !important;
+            }
+
+            .add-button {
+                width: 100%;
+                text-align: center;
+            }
+
+            .actions-button-group .add-button {
+                flex: 1;
+            }
+
+            .import-button {
+                padding: 12px 14px;
+                font-size: 15px;
+                white-space: nowrap;
+            }
+
+            .search-box {
+                width: 100% !important;
+                font-size: 16px !important;
+            }
+
+            /* Prevent zoom on focus */
+            input,
+            select,
+            textarea {
+                font-size: 16px !important;
+            }
+
+            /* Table becomes compact list on mobile */
+            .data-table {
+                display: block;
+            }
+
+            .data-table thead {
+                display: none;
+            }
+
+            .data-table tbody {
+                display: block;
+            }
+
+            .data-table tr {
+                display: flex;
+                flex-wrap: wrap;
+                /* Allow wrapping for details */
+                align-items: center;
+                background: white;
+                padding: 8px 12px;
+                border-bottom: 1px solid #eee;
+                justify-content: space-between;
+                /* Spread items across width */
+                /* Column gap only - a row gap would add blank space for every hidden cell */
+                gap: 0 8px;
+            }
+
+            /* Chevron hints that the row can be tapped open */
+            .data-table tr[onclick]::after {
+                content: '▾';
+                order: 5;
+                color: #8a99a8;
+                font-size: 18px;
+                transition: transform 0.2s ease;
+            }
+
+            .data-table tr.expanded::after {
+                transform: rotate(180deg);
+            }
+
+            .data-table tr:first-child {
+                border-radius: 8px 8px 0 0;
+            }
+
+            .data-table tr:last-child {
+                border-radius: 0 0 8px 8px;
+                border-bottom: none;
+            }
+
+            /* Base state for all cells - hidden but ready for expansion */
+            .data-table td {
+                display: flex;
+                max-height: 0;
+                overflow: hidden;
+                padding: 0;
+                margin: 0;
+                opacity: 0;
+                width: 100%;
+                order: 10;
+                justify-content: space-between;
+                gap: 15px;
+                align-items: center;
+                border: none;
+                transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1), padding 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            }
+
+            /* Always visible columns */
+            .data-table td:first-child {
+                display: flex !important;
+                max-height: none !important;
+                opacity: 1 !important;
+                width: auto;
+                order: 1;
+                padding: 0;
+                min-width: 30px;
+                align-items: center;
+            }
+
+            .person-checkbox {
+                width: 22px;
+                height: 22px;
+            }
+
+            .data-table td:nth-child(2) {
+                display: block;
+                max-height: none;
+                opacity: 1;
+                width: auto;
+                order: 2;
+                padding: 0;
+                font-weight: 600;
+                color: var(--ink);
+                min-width: 60px;
+                flex: 1;
+            }
+
+            .data-table td:nth-child(5) {
+                display: block;
+                max-height: none;
+                opacity: 1;
+                width: auto;
+                order: 3;
+                margin-right: 0;
+                padding: 0;
+            }
+
+            /* Action buttons live in the expanded area as full-size tap targets */
+            .data-table td:last-child {
+                order: 20;
+            }
+
+            .data-table td:last-child .action-buttons {
+                width: 100%;
+                gap: 8px;
+            }
+
+            .data-table td:last-child .action-buttons button {
+                flex: 1;
+                min-height: 44px;
+                font-size: 15px;
+                border-radius: 8px;
+            }
+
+            /* Labels for expanded content */
+            .data-table td::before {
+                content: attr(data-label);
+                display: inline-block;
+                font-weight: 600;
+                color: #666;
+                font-size: 0.9em;
+            }
+
+            /* Hide labels for always-visible columns */
+            .data-table td:first-child::before,
+            .data-table td:nth-child(2)::before,
+            .data-table td:nth-child(5)::before,
+            .data-table td:last-child::before {
+                display: none;
+            }
+
+            /* Expanded State styling */
+            .data-table tr.expanded {
+                background-color: #f8f9fa;
+            }
+
+            .data-table tr.expanded td {
+                max-height: 400px;
+                /* Adjust based on content */
+                opacity: 1;
+                padding: 8px 10px;
+                /* Add padding only when expanded */
+                border-top: 1px solid #f0f0f0;
+                margin-top: 2px;
+            }
+
+            /* Ensure always-visible cells don't get expanded styling */
+            .data-table tr.expanded td:first-child,
+            .data-table tr.expanded td:nth-child(2),
+            .data-table tr.expanded td:nth-child(5) {
+                max-height: none;
+                padding: 0;
+                border: none;
+                margin: 0;
+            }
+
+            .data-table tr.expanded td:last-child {
+                padding: 10px 0 4px;
+                border: none;
+            }
+
+            .status-badge {
+                font-size: 11px;
+                padding: 3px 8px;
+            }
+
+            .action-buttons {
+                gap: 5px;
+            }
+
+            /* Forms open full-screen with a sticky header and save button */
+            .modal-content {
+                width: 100%;
+                max-width: none !important;
+                height: 100vh;
+                height: calc(100dvh - var(--keyboard-inset, 0px));
+                max-height: calc(100dvh - var(--keyboard-inset, 0px));
+                border-radius: 0;
+                margin: 0;
+                padding: 0 16px;
+            }
+
+            .modal-header {
+                position: sticky;
+                top: 0;
+                z-index: 2;
+                background: white;
+                margin: 0 0 12px;
+                padding: 12px 0;
+                border-bottom: 1px solid #eee;
+            }
+
+            .close-button {
+                width: 44px;
+                height: 44px;
+            }
+
+            /* Keep pop-ups above the on-screen keyboard (--keyboard-inset is set by updateKeyboardInset) */
+            .modal {
+                padding-bottom: var(--keyboard-inset, 0px);
+            }
+
+            /* Small dialogs slide up from the bottom instead of filling the screen */
+            .modal.dialog-modal {
+                align-items: flex-end;
+            }
+
+            .modal-content.dialog-content {
+                height: auto;
+                max-height: calc(90dvh - var(--keyboard-inset, 0px));
+                border-radius: 16px 16px 0 0;
+                padding: 0 16px 20px;
+            }
+
+            .form-footer {
+                position: sticky;
+                bottom: 0;
+                z-index: 2;
+                background: white;
+                margin-top: 10px;
+                padding: 12px 0 16px;
+                border-top: 1px solid #eee;
+            }
+
+            .form-group input,
+            .form-group select {
+                font-size: 16px;
+                padding: 14px;
+            }
+
+            .sync-buttons {
+                display: none;
+            }
+
+            /* Search Mode - Hide clutter when searching */
+            body.search-mode .header,
+            body.search-mode .tabs,
+            body.search-mode .stats-bar,
+            body.search-mode .add-button,
+            body.search-mode .import-button {
+                display: none !important;
+            }
+
+            body.search-mode .container {
+                padding-top: 10px;
+            }
+
+            body.search-mode .actions-bar {
+                margin-bottom: 10px;
+                position: sticky;
+                top: 0;
+                z-index: 100;
+                background: var(--page-bg);
+                padding-bottom: 10px;
+            }
+
+            .search-container {
+                display: flex;
+                width: 100%;
+                gap: 10px;
+            }
+
+            .exit-search-btn {
+                display: none;
+                padding: 0 15px;
+                background: #dc3545;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                cursor: pointer;
+                white-space: nowrap;
+                font-size: 14px;
+            }
+
+            body.search-mode .exit-search-btn {
+                display: block !important;
+            }
+
+            .search-container input {
+                flex: 1;
+            }
+        }
+
+        #login-screen {
+            position: fixed;
+            inset: 0;
+            background:
+                radial-gradient(circle at 50% 30%, rgba(31, 107, 191, 0.45) 0%, transparent 60%),
+                linear-gradient(160deg, #070E1C 0%, var(--brand-navy) 55%, var(--brand-blue-deep) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 9999;
+        }
+
+        .login-box {
+            background: white;
+            border-radius: 18px;
+            border-top: 4px solid var(--brand-gold);
+            padding: 36px 32px 32px;
+            width: 100%;
+            max-width: 340px;
+            text-align: center;
+            box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+        }
+
+        .login-logo {
+            width: 112px;
+            height: 112px;
+            margin: -84px auto 16px;
+            display: block;
+            border-radius: 50%;
+            box-shadow: 0 0 0 3px var(--brand-gold), 0 10px 26px rgba(0, 0, 0, 0.45);
+        }
+
+        .login-box h2 {
+            font-size: 21px;
+            color: var(--ink);
+            margin-bottom: 24px;
+            font-weight: 700;
+        }
+
+        .login-box input[type="password"],
+        .login-box select {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: center;
+            direction: ltr;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+        }
+
+        .login-error {
+            color: #e53e3e;
+            font-size: 14px;
+            min-height: 20px;
+            margin-bottom: 8px;
+        }
+
+        .login-box button[type="submit"] {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, var(--brand-navy) 0%, var(--brand-blue) 100%);
+            color: white;
+            border: none;
+            border-bottom: 3px solid var(--brand-gold);
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .login-box button[type="submit"]:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .header-content {
+            justify-content: space-between;
+        }
+
+        .logout-btn {
+            padding: 8px 18px;
+            background: transparent;
+            color: var(--brand-gold-light);
+            border: 1px solid rgba(214, 168, 58, 0.7);
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-right: auto;
+        }
+
+        .logout-btn:hover {
+            background: rgba(214, 168, 58, 0.15);
+        }
+
+        /* ==========================================================================
+           Design layer: flat, quiet operational UI. One memorable element (the road
+           lane under the header); everything else uses hairlines, one type family,
+           a small radius scale (12 panels / 8 controls / 6 badges) and no glows.
+           ========================================================================== */
+
+        body {
+            color: var(--ink);
+            -webkit-font-smoothing: antialiased;
+        }
+
+        :focus-visible {
+            outline: 2px solid var(--brand-blue);
+            outline-offset: 2px;
+        }
+
+        .icon {
+            width: 18px;
+            height: 18px;
+            flex-shrink: 0;
+            fill: none;
+            stroke: currentColor;
+            stroke-width: 1.8;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .stat-card .number,
+        .data-table td,
+        .phone-link,
+        .checklist-time,
+        .checklist-progress-text,
+        #selected-count {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Header: asphalt band with the emblem's dashed lane line along its bottom edge */
+        .header {
+            background: var(--brand-navy);
+            border-bottom: none;
+            box-shadow: none;
+            padding: 14px 32px 20px;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 7px;
+            height: 2px;
+            background: repeating-linear-gradient(to left, rgba(255, 255, 255, 0.75) 0 26px, transparent 26px 46px);
+        }
+
+        .logo {
+            width: 52px;
+            height: 52px;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+        }
+
+        .header-titles {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .header-unit {
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .header h1 {
+            font-size: 22px;
+            font-weight: 600;
+            letter-spacing: 0;
+            text-shadow: none;
+        }
+
+        .logout-btn {
+            color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            font-weight: 500;
+        }
+
+        .logout-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* Tabs: text with an underline, not filled pills */
+        .tabs {
+            gap: 4px;
+            padding: 0 32px;
+            border-bottom: 1px solid var(--border-soft);
+            box-shadow: none;
+        }
+
+        .tab-button,
+        .tab-button.new-list-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 15px 14px 13px;
+            background: none;
+            color: var(--ink-muted);
+            border: none;
+            border-bottom: 2px solid transparent;
+            border-radius: 0;
+            font-size: 15px;
+            font-weight: 500;
+            box-shadow: none;
+            transition: color 0.15s, border-color 0.15s;
+        }
+
+        .tab-button:hover {
+            background: none;
+            color: var(--ink);
+        }
+
+        .tab-button.active {
+            background: none;
+            color: var(--brand-blue);
+            border-bottom-color: var(--brand-blue);
+            font-weight: 600;
+            box-shadow: none;
+        }
+
+        .tab-button.new-list-btn {
+            color: var(--brand-blue);
+        }
+
+        .container {
+            padding: 24px 32px;
+        }
+
+        /* Status summary: one divided strip instead of separate floating cards */
+        .stats-bar {
+            gap: 0;
+            background: white;
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .stat-card {
+            padding: 14px 20px;
+            background: white;
+            border: none;
+            border-inline-start: 1px solid var(--border-soft);
+            border-radius: 0;
+            box-shadow: none;
+            transition: background 0.15s;
+        }
+
+        .stat-card:first-child {
+            border-inline-start: none;
+        }
+
+        .stat-card:hover {
+            transform: none;
+            background: var(--brand-blue-wash);
+            box-shadow: none;
+        }
+
+        .stat-card.active {
+            border: none;
+            border-inline-start: 1px solid var(--border-soft);
+            background: var(--brand-blue-tint);
+            box-shadow: inset 0 -2px 0 var(--brand-blue);
+        }
+
+        .stat-card.active:first-child {
+            border-inline-start: none;
+        }
+
+        .stat-card h3 {
+            color: var(--ink-muted);
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .stat-card .number {
+            color: var(--ink);
+            font-size: 26px;
+            font-weight: 600;
+        }
+
+        /* Buttons: solid blue primary, white bordered secondary */
+        .add-button {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px 18px;
+            background: var(--brand-blue);
+            color: white;
+            border: 1px solid var(--brand-blue);
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            box-shadow: none;
+            transition: background 0.15s;
+        }
+
+        .add-button:hover {
+            background: var(--brand-blue-deep);
+            filter: none;
+        }
+
+        .import-button,
+        .dialog-cancel-btn,
+        .checklist-action-btn,
+        .checklist-action-btn.share {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+
+        /* (filter-toggle-btn keeps its own display: hidden on desktop, shown on phones) */
+        .import-button,
+        .dialog-cancel-btn,
+        .filter-toggle-btn,
+        .checklist-action-btn,
+        .checklist-action-btn.share,
+        .exit-search-btn {
+            background: white;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-weight: 500;
+        }
+
+        .import-button {
+            padding: 10px 16px;
+            font-size: 15px;
+        }
+
+        .import-button:hover,
+        .dialog-cancel-btn:hover,
+        .checklist-action-btn:hover {
+            background: var(--brand-blue-wash);
+            border-color: #C6D0DD;
+        }
+
+        .checklist-action-btn.share {
+            color: var(--brand-blue);
+            font-weight: 600;
+        }
+
+        .checklist-action-btn.danger {
+            color: #B42318;
+            border-color: var(--border-soft);
+        }
+
+        .filter-toggle-btn.has-active-filters {
+            background: var(--brand-blue-tint);
+            border-color: #B9CDEA;
+            color: var(--brand-blue);
+        }
+
+        .submit-button {
+            background: var(--brand-blue);
+            border-radius: 8px;
+            font-weight: 600;
+            transition: background 0.15s;
+        }
+
+        .submit-button:hover {
+            background: var(--brand-blue-deep);
+            filter: none;
+        }
+
+        .submit-button.danger-button {
+            background: #B42318;
+        }
+
+        .submit-button.danger-button:hover {
+            background: #912018;
+        }
+
+        .btn-copy,
+        .btn-delete {
+            border-radius: 6px;
+        }
+
+        .btn-copy {
+            background: white;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+        }
+
+        .btn-delete {
+            background: white;
+            color: #B42318;
+            border: 1px solid #F0C8C4;
+        }
+
+        /* Inputs */
+        .search-box,
+        .form-group input,
+        .form-group select,
+        .inline-editor,
+        .checklist-comment,
+        .checklist-sort,
+        #filter-people-group,
+        #filter-people-unit,
+        #filter-people-permit,
+        #sort-people {
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            background-color: white;
+            color: var(--ink);
+        }
+
+        .search-box:focus,
+        .form-group input:focus,
+        .form-group select:focus,
+        .inline-editor:focus,
+        .checklist-comment:focus {
+            outline: none;
+            border-color: var(--brand-blue);
+            box-shadow: 0 0 0 3px rgba(31, 95, 174, 0.14);
+        }
+
+        /* Tables and rows */
+        .data-table,
+        .checklist-rows,
+        .checklist-progress {
+            border: 1px solid var(--border-soft);
+            border-radius: 12px;
+            box-shadow: none;
+        }
+
+        .data-table th {
+            background: #F7F9FB;
+            color: var(--ink-muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .data-table th,
+        .data-table td {
+            border-bottom-color: #EDF0F4;
+        }
+
+        .data-table tr:hover {
+            background: #F8FAFC;
+        }
+
+        /* Section headings inside the drivers list ("selected" / "search results") */
+        .data-table tr.list-section-row,
+        .data-table tr.list-section-row:hover {
+            background: #F7F9FB;
+        }
+
+        .data-table tr.list-section-row td {
+            padding: 8px 20px;
+            color: var(--ink-muted);
+            font-size: 13px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-soft);
+        }
+
+        @media (max-width: 768px) {
+            .data-table tr.list-section-row {
+                padding: 0;
+            }
+
+            .data-table tr.list-section-row td {
+                width: 100%;
+                padding: 8px 12px !important;
+            }
+        }
+
+        /* Status: a coloured dot with text on a faint tint, instead of a filled pill */
+        /* Drivers table: keep cells on one line (the table scrolls sideways); only the notice text wraps */
+        #people-table th,
+        #people-table td {
+            white-space: nowrap;
+        }
+
+        #people-table td[data-label="התראה"] {
+            white-space: normal;
+            min-width: 160px;
+            max-width: 240px;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink);
+            background: color-mix(in srgb, var(--status-color, #6B7280) 9%, white);
+            border: 1px solid color-mix(in srgb, var(--status-color, #6B7280) 24%, white);
+        }
+
+        .status-badge::before {
+            content: '';
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--status-color, #6B7280);
+        }
+
+        .status-badge.status-available,
+        .status-badge.status-on-base { --status-color: #2E7D4F; }
+        .status-badge.status-in-use,
+        .status-badge.status-refresher { --status-color: #B7791F; }
+        .status-badge.status-maintenance,
+        .status-badge.status-sick { --status-color: #C0392B; }
+        .status-badge.status-graded { --status-color: #6B7280; }
+        .status-badge.status-working { --status-color: var(--brand-blue); }
+
+        .status-badge.status-available,
+        .status-badge.status-on-base,
+        .status-badge.status-in-use,
+        .status-badge.status-refresher,
+        .status-badge.status-maintenance,
+        .status-badge.status-sick,
+        .status-badge.status-graded,
+        .status-badge.status-working {
+            color: var(--ink);
+        }
+
+        /* Chips: 8px corners, tinted selection instead of solid fill */
+        .filter-chip,
+        .permit-chip,
+        .active-filter-chip {
+            border-radius: 8px;
+        }
+
+        .filter-chip {
+            background: white;
+            border-color: var(--border-soft);
+            color: var(--ink);
+            font-size: 14px;
+        }
+
+        .filter-chip.selected {
+            background: var(--brand-blue-tint);
+            border-color: #B9CDEA;
+            color: var(--brand-blue);
+        }
+
+        .active-filter-chip {
+            background: var(--brand-blue-tint);
+            border-color: #B9CDEA;
+            font-weight: 500;
+        }
+
+        .active-filter-chip .remove-filter-icon {
+            width: 16px;
+            height: 16px;
+            background: none;
+            color: var(--brand-blue);
+            font-size: 16px;
+        }
+
+        .permit-chip:has(input:checked) {
+            background: var(--brand-blue-tint);
+            border-color: #B9CDEA;
+            color: var(--brand-blue);
+        }
+
+        .only-child-badge {
+            border-radius: 6px;
+            background: #F5EFDF;
+            color: #75591A;
+            font-weight: 500;
+        }
+
+        /* Notice: a steady amber marker (no pulse) and a matching row edge */
+        .notice-badge {
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: #D9480F;
+            font-size: 13px;
+            animation: none;
+            box-shadow: none;
+        }
+
+        .data-table tr.has-notice > td:first-child {
+            box-shadow: inset -3px 0 0 #D9480F;
+        }
+
+        .notice-inline-text {
+            color: #B93A0B;
+            font-weight: 500;
+        }
+
+        .notice-text {
+            background: #FFF6F1;
+            color: #7A2A08;
+            border-color: #F6CDB8;
+            font-size: 16px;
+        }
+
+        .rename-button {
+            width: 26px;
+            height: 26px;
+            background: none;
+            border: 1px solid var(--border-soft);
+            border-radius: 6px;
+            color: var(--ink-muted);
+        }
+
+        .rename-button .icon {
+            width: 14px;
+            height: 14px;
+        }
+
+        .rename-button:hover {
+            background: var(--brand-blue-wash);
+            color: var(--brand-blue);
+        }
+
+        /* Call / WhatsApp: matching square-ish outlined buttons */
+        .contact-button {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            border: 1px solid var(--border-soft);
+        }
+
+        .contact-button.call {
+            background: white;
+            color: var(--brand-blue);
+        }
+
+        .contact-button.whatsapp {
+            background: white;
+            color: #1C9E4D;
+        }
+
+        .contact-button svg {
+            width: 18px;
+            height: 18px;
+        }
+
+        /* Opened rows and edit panels */
+        .data-table tr.expanded,
+        .data-table tr.editing,
+        .data-table tr.person-edit-row,
+        .data-table tr.person-edit-row:hover,
+        .data-table tr.car-edit-row,
+        .data-table tr.car-edit-row:hover {
+            background: var(--brand-blue-wash);
+        }
+
+        .inline-edit-label {
+            color: var(--ink-muted);
+            font-weight: 500;
+        }
+
+        /* Lists */
+        .checklist-header h2 {
+            color: var(--ink);
+            font-size: 22px;
+            font-weight: 600;
+        }
+
+        .checklist-action-btn .icon {
+            width: 16px;
+            height: 16px;
+        }
+
+        #checklist-progress-fill {
+            background: #2E7D4F;
+        }
+
+        .checklist-row.checked {
+            background: #F3F9F5;
+        }
+
+        .segmented {
+            background: var(--surface-muted);
+            border-radius: 8px;
+        }
+
+        .segmented button.active {
+            box-shadow: 0 1px 2px rgba(18, 26, 43, 0.12);
+        }
+
+        /* Bulk selection bar in asphalt */
+        .bulk-actions-bar {
+            background: var(--brand-navy);
+            border-radius: 10px;
+        }
+
+        .bulk-edit-btn {
+            background: white;
+            color: var(--ink);
+            border-radius: 8px;
+        }
+
+        .bulk-copy-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+        }
+
+        .bulk-delete-btn {
+            background: transparent;
+            color: #FFB4A8;
+            border: 1px solid rgba(255, 140, 120, 0.55);
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .bulk-delete-btn:hover,
+        .bulk-delete-btn:focus-visible {
+            background: rgba(255, 120, 100, 0.15);
+        }
+
+        /* Four actions share one row: narrower padding, and delete takes only the room its word needs */
+        .bulk-buttons {
+            flex-wrap: wrap;
+        }
+
+        .bulk-buttons button {
+            padding-inline: 10px;
+        }
+
+        .bulk-buttons .bulk-delete-btn {
+            flex: 0 0 auto;
+            padding-inline: 14px;
+        }
+
+        /* Bar layout: summary, actions, and a quiet "clear" link kept apart from the actions */
+        .bulk-actions-bar.active {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            grid-template-areas:
+                "summary clear"
+                "buttons buttons";
+            gap: 10px 12px;
+            padding: 12px 14px;
+        }
+
+        .bulk-summary {
+            grid-area: summary;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .bulk-count {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .selected-hidden-note {
+            color: rgba(255, 255, 255, 0.65);
+            font-size: 13px;
+            opacity: 1;
+        }
+
+        .bulk-buttons {
+            grid-area: buttons;
+            display: flex;
+            gap: 8px;
+        }
+
+        .bulk-buttons button {
+            flex: 1;
+            min-height: 40px;
+            font-size: 15px;
+            white-space: nowrap;
+        }
+
+        .bulk-clear-link {
+            grid-area: clear;
+            align-self: start;
+            padding: 4px 2px;
+            background: none;
+            color: rgba(255, 255, 255, 0.75);
+            border: none;
+            font-size: 14px;
+            text-decoration: underline;
+            text-underline-offset: 3px;
+            cursor: pointer;
+        }
+
+        .bulk-clear-link:hover {
+            color: white;
+        }
+
+        /* Desktop: everything on one line */
+        @media (min-width: 769px) {
+            .bulk-actions-bar.active {
+                grid-template-columns: auto 1fr auto;
+                grid-template-areas: "summary buttons clear";
+                align-items: center;
+            }
+
+            .bulk-buttons {
+                justify-content: flex-start;
+            }
+
+            .bulk-buttons button {
+                flex: 0 0 auto;
+                padding: 8px 18px;
+            }
+
+            .bulk-clear-link {
+                align-self: center;
+            }
+        }
+
+        /* Dialogs and toast */
+        .modal-content {
+            border-radius: 14px;
+        }
+
+        .modal-header h2 {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .choice-button {
+            background: white;
+            border-color: var(--border-soft);
+            border-radius: 10px;
+            color: var(--ink);
+            font-size: 16px;
+        }
+
+        .choice-button:hover {
+            background: var(--brand-blue-wash);
+            border-color: #B9CDEA;
+        }
+
+        .copy-toast {
+            background: var(--brand-navy);
+            border-radius: 8px;
+            font-weight: 500;
+            box-shadow: 0 8px 24px rgba(18, 26, 43, 0.25);
+        }
+
+        .copy-toast.error {
+            background: #B42318;
+        }
+
+        /* Login: asphalt with the same lane line, a plain white card */
+        #login-screen {
+            background: var(--brand-navy);
+        }
+
+        #login-screen::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 48px;
+            height: 2px;
+            background: repeating-linear-gradient(to left, rgba(255, 255, 255, 0.35) 0 26px, transparent 26px 46px);
+        }
+
+        .login-box {
+            border-top: none;
+            border-radius: 14px;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4);
+        }
+
+        .login-logo {
+            box-shadow: 0 0 0 4px var(--brand-navy), 0 0 0 5px rgba(255, 255, 255, 0.2);
+        }
+
+        .login-box h2 {
+            color: var(--ink);
+            font-weight: 600;
+        }
+
+        .login-box button[type="submit"] {
+            background: var(--brand-blue);
+            border-bottom: none;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            * {
+                transition: none !important;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                padding: 12px 16px 18px;
+            }
+
+            .logo {
+                width: 44px;
+                height: 44px;
+            }
+
+            .header h1 {
+                font-size: 18px;
+            }
+
+            .header-unit {
+                font-size: 12px;
+            }
+
+            .tabs {
+                padding: 0 8px;
+            }
+
+            .tab-button,
+            .tab-button.new-list-btn {
+                flex: 0 0 auto;
+                padding: 13px 12px 11px;
+                font-size: 15px;
+            }
+
+            .container {
+                padding: 14px;
+            }
+
+            /* Status summary on phones: all five counts fit on screen (number above a small label),
+               so none is hidden off the edge of a sideways-scrolling row */
+            .stats-bar {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 6px;
+                margin: 0 0 14px;
+                padding: 0;
+                overflow: visible;
+                background: transparent;
+                border: none;
+                border-radius: 0;
+            }
+
+            .stat-card,
+            .stat-card:first-child,
+            .stat-card.active,
+            .stat-card.active:first-child {
+                display: flex;
+                flex-direction: column-reverse;
+                align-items: center;
+                gap: 1px;
+                min-width: 0;
+                padding: 8px 2px 7px;
+                border: 1px solid var(--border-soft);
+                border-radius: 8px;
+                box-shadow: none;
+                text-align: center;
+            }
+
+            .stat-card.active {
+                border-color: #B9CDEA;
+                background: var(--brand-blue-tint);
+            }
+
+            .stat-card.active h3,
+            .stat-card.active .number {
+                color: var(--brand-blue);
+            }
+
+            .stat-card h3 {
+                max-width: 100%;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                font-size: 11.5px;
+            }
+
+            .stat-card .number {
+                font-size: 19px;
+                line-height: 1.2;
+            }
+
+            .data-table tr.has-notice {
+                box-shadow: inset -3px 0 0 #D9480F;
+            }
+
+            .data-table tr.has-notice > td:first-child {
+                box-shadow: none;
+            }
+
+            .contact-button {
+                width: 40px;
+                height: 40px;
+            }
+
+            .checklist-header h2 {
+                font-size: 20px;
+            }
+        }
+
+        /* ---------- Header actions: sync indicator, search, logout ---------- */
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-right: auto;
+        }
+
+        .header-actions .logout-btn {
+            margin-right: 0;
+        }
+
+        .sync-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            padding: 5px 10px;
+            color: rgba(255, 255, 255, 0.75);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 999px;
+            font-size: 13px;
+            white-space: nowrap;
+        }
+
+        .sync-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #8A94A6;
+        }
+
+        .sync-indicator[data-state="synced"] .sync-dot { background: #3FB26B; }
+        .sync-indicator[data-state="saving"] .sync-dot { background: #6EA8F0; animation: sync-blink 1s ease-in-out infinite; }
+        .sync-indicator[data-state="offline"] .sync-dot { background: #E0A331; }
+        .sync-indicator[data-state="error"] .sync-dot { background: #E5484D; }
+        .sync-indicator[data-state="error"] { color: #FFB4B6; border-color: rgba(229, 72, 77, 0.45); }
+        .sync-indicator[data-state="offline"] { color: #F4D48F; border-color: rgba(224, 163, 49, 0.4); }
+
+        @keyframes sync-blink {
+            50% { opacity: 0.35; }
+        }
+
+        .header-search-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 38px;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        .header-search-btn:hover {
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        /* ---------- Undo toast ---------- */
+        .undo-toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(20px + var(--keyboard-inset, 0px));
+            z-index: 2100;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 10px 10px 10px 18px;
+            background: var(--brand-navy);
+            color: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 28px rgba(18, 26, 43, 0.3);
+            font-size: 15px;
+            white-space: nowrap;
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, 8px);
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .undo-toast.show {
+            opacity: 1;
+            pointer-events: auto;
+            transform: translate(-50%, 0);
+        }
+
+        .undo-toast button {
+            padding: 7px 14px;
+            background: rgba(255, 255, 255, 0.12);
+            color: #9CC3F5;
+            border: none;
+            border-radius: 7px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* ---------- Loading placeholder rows ---------- */
+        .data-table tr.skeleton-row,
+        .data-table tr.skeleton-row:hover {
+            background: white;
+        }
+
+        .skeleton-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        @media (max-width: 768px) {
+            .data-table tr.skeleton-row td {
+                display: block !important;
+                width: 100%;
+                max-height: none !important;
+                opacity: 1 !important;
+                padding: 6px 0 !important;
+            }
+        }
+
+        .skeleton-bar {
+            display: block;
+            height: 12px;
+            border-radius: 6px;
+            background: linear-gradient(90deg, #EDF0F4 0%, #F7F9FB 50%, #EDF0F4 100%);
+            background-size: 200% 100%;
+            animation: skeleton-shimmer 1.3s ease-in-out infinite;
+        }
+
+        .skeleton-bar.short {
+            width: 22%;
+            height: 10px;
+        }
+
+        @keyframes skeleton-shimmer {
+            from { background-position: 100% 0; }
+            to { background-position: -100% 0; }
+        }
+
+        /* ---------- Row open / close motion ---------- */
+        @keyframes reveal-down {
+            from { opacity: 0; transform: translateY(-6px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        .data-table tr.just-opened .cell-edit,
+        .data-table tr.just-opened td:last-child .action-buttons,
+        .data-table tr.just-opened + .person-edit-row .inline-edit-grid,
+        .data-table tr.person-edit-row.just-opened .inline-edit-grid,
+        .data-table tr.car-edit-row.just-opened .inline-edit-grid {
+            animation: reveal-down 0.18s ease-out;
+        }
+
+        .data-table tr.is-closing .cell-edit,
+        .data-table tr.is-closing td:last-child .action-buttons,
+        .data-table tr.person-edit-row.is-closing .inline-edit-grid,
+        .data-table tr.car-edit-row.is-closing .inline-edit-grid {
+            opacity: 0;
+            transform: translateY(-4px);
+            transition: opacity 0.12s ease, transform 0.12s ease;
+        }
+
+        /* Row found through search everywhere */
+        @keyframes found-flash {
+            0%, 60% { background: #FFF4C9; }
+            100% { background: transparent; }
+        }
+
+        .data-table tr.search-highlight,
+        .checklist-row.search-highlight {
+            animation: found-flash 1.8s ease-out;
+        }
+
+        /* ---------- Search everywhere ---------- */
+        .modal.global-search-modal {
+            align-items: flex-start;
+            padding-top: 8vh;
+        }
+
+        .global-search-panel {
+            max-width: 560px;
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .global-search-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--border-soft);
+            color: var(--ink-muted);
+        }
+
+        .global-search-bar input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 0;
+            background: transparent;
+            color: var(--ink);
+            border: none;
+            outline: none;
+            font-size: 17px;
+        }
+
+        /* The input has no outline of its own; the whole bar shows focus instead */
+        .global-search-bar:focus-within {
+            box-shadow: inset 0 -2px 0 var(--brand-blue);
+        }
+
+        .global-search-close {
+            padding: 7px 12px;
+            background: none;
+            color: var(--ink-muted);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .global-search-results {
+            overflow-y: auto;
+            max-height: 60vh;
+            padding: 6px 8px 12px;
+        }
+
+        .global-search-group h3 {
+            padding: 12px 8px 6px;
+            color: var(--ink-muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .global-search-item {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 2px;
+            width: 100%;
+            padding: 10px 10px;
+            background: none;
+            border: none;
+            border-radius: 8px;
+            text-align: right;
+            cursor: pointer;
+        }
+
+        .global-search-item:hover,
+        .global-search-item:focus-visible {
+            background: var(--brand-blue-wash);
+        }
+
+        .global-search-title {
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        .global-search-subtitle {
+            color: var(--ink-muted);
+            font-size: 13px;
+        }
+
+        /* ---------- Quick call / WhatsApp in the driver row (phones; desktop has the phone column) ---------- */
+        .status-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .quick-contact {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .quick-contact {
+                display: inline-flex;
+                gap: 6px;
+            }
+
+            .quick-contact .contact-button {
+                width: 32px;
+                height: 32px;
+            }
+
+            .quick-contact .contact-button svg {
+                width: 16px;
+                height: 16px;
+            }
+
+            /* Only a very long name shortens with "…"; the remaining tags always stay visible */
+            #people-table tr {
+                column-gap: 6px;
+            }
+
+            #people-table td:nth-child(2) {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                justify-content: flex-start;
+                gap: 4px;
+                min-width: 0;
+                overflow: hidden;
+            }
+
+            /* The name takes the whole first line; icons (!, license, loan) sit on a small line under it */
+            #people-table td:nth-child(2) strong {
+                flex: 1 0 100%;
+                min-width: 0;
+                overflow: hidden;
+                white-space: nowrap;
+                text-overflow: ellipsis;
+                font-size: 15px;
+            }
+
+            /* On a phone "סגל" repeats the section header above these rows */
+            #people-table td:nth-child(2) .staff-badge {
+                display: none;
+            }
+
+            #people-table td:nth-child(2) .notice-badge,
+            #people-table td:nth-child(2) .only-child-badge,
+            #people-table td:nth-child(2) .rename-button {
+                flex-shrink: 0;
+                margin-inline-start: 0;
+            }
+
+            #people-table .status-badge {
+                padding: 3px 7px;
+                font-size: 12px;
+            }
+        }
+
+        /* List header actions on phones: five equal toolbar buttons, icon above a short label */
+        @media (max-width: 768px) {
+            .checklist-header-actions {
+                display: grid;
+                grid-template-columns: repeat(5, minmax(0, 1fr));
+                gap: 6px;
+            }
+
+            .checklist-header-actions .checklist-action-btn {
+                flex-direction: column;
+                gap: 3px;
+                padding: 8px 2px 7px;
+                font-size: 12px;
+            }
+
+            .checklist-header-actions .checklist-action-btn .icon {
+                width: 18px;
+                height: 18px;
+            }
+        }
+
+        /* ---------- "Close" button at the bottom of an opened driver / car ---------- */
+        .row-close-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            width: 100%;
+            min-height: 42px;
+            margin-top: 8px;
+            background: var(--surface-muted);
+            color: var(--ink-muted);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .row-close-btn:hover {
+            color: var(--ink);
+            background: var(--border-soft);
+        }
+
+        .inline-edit-grid .row-close-btn {
+            grid-column: 1 / -1;
+            max-width: 260px;
+            margin: 4px auto 0;
+        }
+
+        /* In the phone card the close button sits under copy / delete */
+        .data-table td:last-child .row-close-btn {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            .data-table tr.expanded td:last-child {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .data-table tr.expanded td:last-child .row-close-btn {
+                display: flex;
+            }
+
+            .inline-edit-grid .row-close-btn {
+                max-width: none;
+            }
+        }
+
+        /* ---------- Bottom tab bar (phones) ---------- */
+        .bottom-tab-bar {
+            display: none;
+        }
+
+        .offline-banner {
+            display: none;
+        }
+
+        body.is-offline .offline-banner {
+            display: block;
+            position: sticky;
+            top: 0;
+            z-index: 800;
+            padding: 8px 16px;
+            background: #FFF4DB;
+            color: #7A5200;
+            border-bottom: 1px solid #F1D48B;
+            font-size: 13px;
+            font-weight: 500;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            /* The bottom bar replaces the top tab row and the header search button */
+            .tabs,
+            .header-search-btn {
+                display: none;
+            }
+
+            .bottom-tab-bar {
+                position: fixed;
+                left: 0;
+                right: 0;
+                bottom: 0;
+                z-index: 900;
+                display: grid;
+                grid-template-columns: repeat(4, 1fr);
+                padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+                background: white;
+                border-top: 1px solid var(--border-soft);
+                box-shadow: 0 -4px 16px rgba(18, 26, 43, 0.06);
+            }
+
+            .bottom-tab {
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 3px;
+                padding: 7px 4px 6px;
+                background: none;
+                color: var(--ink-muted);
+                border: none;
+                border-radius: 10px;
+                font-size: 12px;
+                font-weight: 500;
+                cursor: pointer;
+            }
+
+            .bottom-tab .icon {
+                width: 22px;
+                height: 22px;
+            }
+
+            .bottom-tab.active {
+                color: var(--brand-blue);
+                font-weight: 600;
+            }
+
+            .bottom-tab.active .icon {
+                stroke-width: 2.1;
+            }
+
+            /* Room for the bar under the last row, and toasts sit above it */
+            body {
+                padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+            }
+
+            .copy-toast,
+            .undo-toast {
+                bottom: calc(80px + env(safe-area-inset-bottom, 0px) + var(--keyboard-inset, 0px));
+            }
+
+            body.is-typing .bottom-tab-bar,
+            body.search-mode .bottom-tab-bar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 768px) and (prefers-color-scheme: dark) {
+            .bottom-tab-bar {
+                background: var(--surface);
+                box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.4);
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            body.is-offline .offline-banner {
+                background: #3A2E12;
+                color: #F4D48F;
+                border-bottom-color: #5C4A1C;
+            }
+        }
+
+        /* ---------- Car rows: number line + type / cargo / driver line (phones), service alert ---------- */
+        .car-main-line {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .car-number {
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* On desktop the table columns already show these */
+        .car-meta-line,
+        .car-main-line .service-chip {
+            display: none;
+        }
+
+        .service-chip {
+            display: inline-block;
+            padding: 2px 7px;
+            margin-inline-start: 6px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .service-chip.due-soon {
+            background: #FFF4DB;
+            color: #7A5200;
+        }
+
+        .service-chip.overdue {
+            background: #FDECEA;
+            color: #B42318;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .service-chip.due-soon { background: #3A2E12; color: #F4D48F; }
+            .service-chip.overdue { background: #3B1715; color: #F5A3A0; }
+        }
+
+        @media (max-width: 768px) {
+            /* Phone car card: number (+ alerts) and a quiet details line, status on the left */
+            #cars-table td:first-child {
+                flex: 1;
+                flex-direction: column;
+                align-items: flex-start !important;
+                gap: 3px;
+                min-width: 0;
+            }
+
+            #cars-table .car-number {
+                color: var(--ink);
+                font-size: 16px;
+                font-weight: 700;
+            }
+
+            #cars-table .car-main-line .service-chip {
+                display: inline-block;
+                margin-inline-start: 0;
+            }
+
+            #cars-table .car-main-line .notice-badge {
+                margin-inline-start: 0;
+            }
+
+            #cars-table .car-meta-line {
+                display: flex;
+                flex-wrap: wrap;
+                align-items: center;
+                gap: 4px 8px;
+                color: var(--ink-muted);
+                font-size: 13px;
+            }
+
+            .meta-separator {
+                width: 1px;
+                height: 11px;
+                background: var(--border-soft);
+            }
+
+            .car-driver {
+                display: inline-flex;
+                align-items: center;
+                gap: 3px;
+                color: var(--ink);
+            }
+
+            .car-driver.no-driver {
+                color: var(--ink-muted);
+            }
+
+            .car-driver .icon {
+                width: 14px;
+                height: 14px;
+                color: var(--ink-muted);
+            }
+
+            /* Type and driver move into the details line; status stays visible */
+            #cars-table td:nth-child(2),
+            #cars-table td:nth-child(5) {
+                display: none !important;
+            }
+
+            #cars-table td:nth-child(4) {
+                display: block;
+                width: auto;
+                max-height: none;
+                opacity: 1;
+                order: 3;
+                padding: 0;
+            }
+
+            #cars-table td:nth-child(4)::before {
+                display: none;
+            }
+
+            #cars-table tr {
+                padding-top: 10px;
+                padding-bottom: 10px;
+            }
+        }
+
+        /* ---------- Car loans between units ---------- */
+        .loan-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            background: var(--brand-blue-tint);
+            color: var(--brand-blue);
+            border: 1px solid #B9CDEA;
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        .status-badge.status-lent-out {
+            --status-color: #7C4DBA;
+            color: var(--ink);
+        }
+
+        .loan-until {
+            color: var(--ink-muted);
+        }
+
+        .loan-fields {
+            padding: 12px 14px 2px;
+            margin-bottom: 20px;
+            background: var(--brand-blue-wash);
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+        }
+
+        .loan-action-btn {
+            grid-column: 1 / -1;
+            justify-self: start;
+            min-height: 42px;
+            padding: 0 18px;
+            background: white;
+            color: var(--brand-blue);
+            border: 1px solid #B9CDEA;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* A driver lent out by us (purple, like a car lent out) */
+        .loan-badge.loan-out {
+            background: #F3EDFB;
+            color: #6A3FA8;
+            border-color: #D9C8F0;
+        }
+
+        .loan-check {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 36px;
+            font-size: 14px;
+            color: var(--ink);
+            cursor: pointer;
+        }
+
+        .data-table tr.expanded td .cell-edit.loan-unit-cell {
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        .loan-unit-cell .inline-editor {
+            width: 100%;
+        }
+
+        .loan-edit-block {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 6px;
+            padding-top: 8px;
+            border-top: 1px dashed var(--border-soft);
+        }
+
+        /* Phone: the closed row only has room for "מושאל"; the unit and date show in the opened row */
+        @media (max-width: 768px) {
+            #people-table .loan-badge-detail {
+                display: none;
+            }
+
+            /* Opened: the loan fields are right below, so give the name the room */
+            #people-table tr.expanded .loan-badge.loan-out {
+                display: none;
+            }
+        }
+
+        .loan-action-btn:hover {
+            background: var(--brand-blue-tint);
+        }
+
+        @media (max-width: 768px) {
+            .loan-action-btn {
+                justify-self: stretch;
+            }
+
+            #cars-table .car-main-line {
+                flex-wrap: wrap;
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .status-badge.status-lent-out { --status-color: #B08BE6; }
+            .loan-badge { border-color: #2E4A73; }
+            .loan-badge.loan-out { background: rgba(176, 139, 230, 0.14); color: #C9ABF0; border-color: #5B4585; }
+            .loan-action-btn { background: var(--surface); border-color: #2E4A73; }
+        }
+
+        /* ---------- Lent to another unit: purple edge on the row (the notice edge wins when both) ---------- */
+        .data-table tr.is-lent-out:not(.has-notice) {
+            box-shadow: inset -4px 0 0 #7C4DBA;
+        }
+
+        .data-table tr.is-lent-out {
+            background: #FAF7FE;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .data-table tr.is-lent-out { background: rgba(176, 139, 230, 0.07); }
+            .data-table tr.is-lent-out:not(.has-notice) { box-shadow: inset -4px 0 0 #B08BE6; }
+        }
+
+        /* ---------- Freshness line ---------- */
+        .freshness-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: -4px 2px 10px;
+            color: var(--ink-muted);
+            font-size: 12px;
+        }
+
+        .freshness-dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #9AA5B5;
+            flex-shrink: 0;
+        }
+
+        .freshness-line[data-state="synced"] .freshness-dot { background: #2F9E44; }
+        .freshness-line[data-state="saving"] .freshness-dot { background: var(--brand-blue); }
+        .freshness-line[data-state="offline"] .freshness-dot,
+        .freshness-line[data-state="error"] .freshness-dot { background: #D9480F; }
+        .freshness-line[data-state="offline"],
+        .freshness-line[data-state="error"] { color: #B53A0B; }
+
+        /* ---------- Swipe actions (phone) ---------- */
+        @media (max-width: 768px) {
+            #people-body tr[data-person-id],
+            #cars-body tr[data-car-id] {
+                touch-action: pan-y;
+                position: relative;
+                z-index: 1;
+            }
+        }
+
+        .swipe-actions {
+            position: fixed;
+            z-index: 0;
+            display: flex;
+            overflow: hidden;
+            border-radius: 10px;
+        }
+
+        .swipe-actions[hidden] {
+            display: none;
+        }
+
+        .swipe-action {
+            flex: 1;
+            border: none;
+            color: white;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .swipe-action.tone-orange { background: #D9480F; }
+
+        /* ---------- Pull to refresh (installed app) ---------- */
+        .pull-refresh {
+            position: fixed;
+            top: env(safe-area-inset-top, 0px);
+            left: 50%;
+            z-index: 60;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            background: white;
+            color: var(--ink);
+            border: 1px solid var(--border-soft);
+            border-radius: 999px;
+            box-shadow: 0 6px 18px rgba(18, 26, 43, 0.15);
+            font-size: 13px;
+            font-weight: 600;
+            opacity: 0;
+            transform: translate(-50%, -56px);
+            pointer-events: none;
+        }
+
+        .pull-refresh .icon {
+            width: 16px;
+            height: 16px;
+            color: var(--brand-blue);
+            transition: transform 0.2s;
+        }
+
+        .pull-refresh.is-ready .icon { transform: rotate(-180deg); }
+        .pull-refresh.is-refreshing .icon { animation: pull-refresh-spin 0.8s linear infinite; }
+
+        @keyframes pull-refresh-spin {
+            to { transform: rotate(-360deg); }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .pull-refresh { background: #1E2A40; border-color: #2E3B52; }
+            .freshness-line[data-state="offline"],
+            .freshness-line[data-state="error"] { color: #F08A5D; }
+        }
+
+        /* ---------- סגל note on the driver count cards ---------- */
+        .stat-staff-note {
+            color: var(--ink-muted);
+            font-size: 11px;
+            font-weight: 500;
+            line-height: 1.2;
+            white-space: nowrap;
+        }
+
+        .stat-staff-note:empty {
+            display: none;
+        }
+
+        @media (max-width: 768px) {
+            /* The phone card stacks in reverse (number on top); this puts the note under the label */
+            .stat-staff-note {
+                order: -1;
+                font-size: 10.5px;
+            }
+        }
+
+        /* ---------- Departments ---------- */
+        .login-box select {
+            direction: rtl;
+            margin-bottom: 12px;
+            background-color: white;
+            font-family: inherit;
+        }
+
+        #header-title.is-switchable {
+            cursor: pointer;
+        }
+
+        .department-switch-mark {
+            font-size: 0.7em;
+            opacity: 0.8;
+        }
+
+        /* ---------- License photos ---------- */
+        .license-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 26px;
+            height: 24px;
+            padding: 0;
+            background: white;
+            color: var(--brand-blue);
+            border: 1px solid #B9CDEA;
+            border-radius: 6px;
+            vertical-align: middle;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .license-badge .icon {
+            width: 17px;
+            height: 17px;
+        }
+
+        /* The name-cell copy is for the phone; desktop has the "רישיון" column */
+        .license-badge.name-license-badge {
+            display: none;
+        }
+
+        .license-field {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .license-thumb {
+            width: 76px;
+            height: 50px;
+            object-fit: cover;
+            border: 1px solid var(--border-soft);
+            border-radius: 6px;
+            background: var(--surface-muted);
+            cursor: pointer;
+        }
+
+        .license-upload-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            min-height: 40px;
+            padding: 0 14px;
+            background: white;
+            color: var(--brand-blue);
+            border: 1px dashed #B9CDEA;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .license-upload-btn .icon {
+            width: 18px;
+            height: 18px;
+        }
+
+        .license-photo-frame {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 160px;
+            margin-bottom: 16px;
+            background: var(--surface-muted);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .license-photo-frame img {
+            display: block;
+            max-width: 100%;
+            max-height: 65vh;
+        }
+
+        .license-photo-frame img[hidden],
+        .license-photo-status[hidden] {
+            display: none;
+        }
+
+        .license-photo-status {
+            padding: 24px;
+            color: var(--ink-muted);
+            font-size: 14px;
+            text-align: center;
+        }
+
+        @media (max-width: 768px) {
+            .license-badge.name-license-badge {
+                display: inline-flex;
+            }
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .license-badge,
+            .license-upload-btn { background: var(--surface); border-color: #2E4A73; }
+        }
+
+        /* ---------- Export dialog ---------- */
+        .export-section {
+            margin-bottom: 18px;
+        }
+
+        .filter-section-hint {
+            color: var(--ink-muted);
+            font-size: 12px;
+            font-weight: 400;
+        }
+
+        .export-section h3 {
+            margin-bottom: 8px;
+            color: var(--ink-muted);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .export-section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .export-toggle-all {
+            background: none;
+            color: var(--brand-blue);
+            border: none;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        .export-scope-option {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            margin-bottom: 6px;
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            color: var(--ink);
+            font-size: 15px;
+            cursor: pointer;
+        }
+
+        .export-scope-option:has(input:checked) {
+            background: var(--brand-blue-tint);
+            border-color: #B9CDEA;
+        }
+
+        .export-scope-option input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--brand-blue);
+        }
+
+        .export-columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 6px;
+        }
+
+        .export-column-chip {
+            justify-content: flex-start;
+        }
+
+        .export-column-chip input {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--brand-blue);
+        }
+
+        .submit-button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .global-search-hint {
+            padding: 24px 12px;
+            color: var(--ink-muted);
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .header-titles {
+            min-width: 0;
+        }
+
+        .header h1 {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        @media (max-width: 768px) {
+            /* Phones: the sync indicator is just the coloured dot (its meaning is in the tooltip) */
+            .sync-indicator {
+                justify-content: center;
+                width: 30px;
+                height: 30px;
+                padding: 0;
+            }
+
+            .sync-indicator .sync-label {
+                display: none;
+            }
+
+            .sync-dot {
+                width: 10px;
+                height: 10px;
+            }
+
+            .header-content {
+                gap: 10px;
+            }
+
+            .header h1 {
+                font-size: 17px;
+            }
+
+            .logout-btn {
+                padding: 7px 9px;
+            }
+
+            .header-actions {
+                gap: 6px;
+            }
+
+            .header-search-btn {
+                width: 36px;
+                height: 36px;
+            }
+
+            .logout-btn {
+                padding: 7px 10px;
+                font-size: 13px;
+            }
+
+            .modal.global-search-modal {
+                padding-top: 0;
+            }
+
+            .global-search-panel.modal-content {
+                padding: 0;
+            }
+
+            .global-search-results {
+                max-height: none;
+                flex: 1;
+            }
+
+            /* Three buttons in a row on phones: primary action wider */
+            .actions-button-group .import-button {
+                padding: 10px 12px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .skeleton-bar,
+            .sync-indicator[data-state="saving"] .sync-dot,
+            .data-table tr.search-highlight,
+            .checklist-row.search-highlight {
+                animation: none;
+            }
+        }
+
+        /* ==========================================================================
+           Dark mode: follows the phone / computer setting. Tokens are re-mapped and
+           the surfaces that use literal light colors are overridden here.
+           ========================================================================== */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                color-scheme: dark;
+                --brand-navy: #0B111C;
+                --brand-navy-hover: #172237;
+                --brand-blue: #5A9BE8;
+                --brand-blue-deep: #4686D6;
+                --brand-blue-tint: #172A45;
+                --brand-blue-wash: #131F33;
+                --ink: #E4E9F1;
+                --ink-muted: #97A3B6;
+                --surface: #141C2B;
+                --surface-muted: #1B2537;
+                --border-soft: #26324A;
+                --page-bg: #0E1522;
+            }
+
+            body {
+                background: var(--page-bg);
+            }
+
+            .tabs,
+            .stats-bar,
+            .stat-card,
+            .data-table,
+            .checklist-rows,
+            .checklist-progress,
+            .modal-content,
+            .modal-header,
+            .form-footer,
+            .filter-sheet-footer,
+            .import-button,
+            .dialog-cancel-btn,
+            .filter-toggle-btn,
+            .checklist-action-btn,
+            .checklist-action-btn.share,
+            .exit-search-btn,
+            .search-box,
+            .form-group input,
+            .form-group select,
+            .inline-editor,
+            .checklist-comment,
+            .checklist-sort,
+            #filter-people-group,
+            #filter-people-unit,
+            #filter-people-permit,
+            #sort-people,
+            .filter-chip,
+            .choice-button,
+            .contact-button.call,
+            .contact-button.whatsapp,
+            .btn-copy,
+            .btn-delete,
+            .permit-chip,
+            .login-box,
+            .data-table tr.skeleton-row,
+            .data-table tr.skeleton-row:hover,
+            .segmented button.active {
+                background: var(--surface);
+                color: var(--ink);
+                border-color: var(--border-soft);
+            }
+
+            .data-table tr {
+                background: var(--surface);
+            }
+
+            .data-table tr.expanded,
+            .data-table tr.editing,
+            .data-table tr.person-edit-row,
+            .data-table tr.car-edit-row {
+                background: var(--brand-blue-wash);
+            }
+
+            .data-table th,
+            .data-table tr.list-section-row,
+            .data-table tr.list-section-row:hover,
+            .mobile-select-all,
+            .work-fields,
+            .mastab-fields {
+                background: var(--surface-muted);
+            }
+
+            .data-table th,
+            .data-table td,
+            .data-table tr,
+            .data-table tr.expanded td,
+            .checklist-row {
+                border-top-color: var(--border-soft);
+                border-bottom-color: var(--border-soft);
+            }
+
+            .data-table tr:hover {
+                background: var(--brand-blue-wash);
+            }
+
+            .form-group label,
+            .mobile-select-all label,
+            .empty-state h3,
+            .confirm-message,
+            .mastab-fields h3,
+            .checklist-name,
+            .stat-card .number {
+                color: var(--ink);
+            }
+
+            .empty-state,
+            .checklist-subtitle,
+            .active-filters-count,
+            .inline-hint,
+            .permit-empty {
+                color: var(--ink-muted);
+            }
+
+            .status-badge {
+                color: var(--ink);
+                background: color-mix(in srgb, var(--status-color, #6B7280) 18%, var(--surface));
+                border-color: color-mix(in srgb, var(--status-color, #6B7280) 40%, var(--surface));
+            }
+
+            .status-badge.status-available,
+            .status-badge.status-on-base { --status-color: #4CC47E; }
+            .status-badge.status-in-use,
+            .status-badge.status-refresher { --status-color: #E0A331; }
+            .status-badge.status-maintenance,
+            .status-badge.status-sick { --status-color: #EF6461; }
+            .status-badge.status-working { --status-color: var(--brand-blue); }
+
+            .btn-delete,
+            .checklist-action-btn.danger {
+                color: #F08A87;
+            }
+
+            .only-child-badge {
+                background: #3A301A;
+                color: #E7CD86;
+            }
+
+            .notice-inline-text {
+                color: #F59B6B;
+            }
+
+            .notice-text {
+                background: #2E1A12;
+                color: #FBC8AA;
+                border-color: #5C321F;
+            }
+
+            .checklist-row.checked {
+                background: #13261C;
+            }
+
+            .contact-button.whatsapp {
+                color: #3CCB74;
+            }
+
+            .rename-button {
+                color: var(--ink-muted);
+                border-color: var(--border-soft);
+            }
+
+            .skeleton-bar {
+                background: linear-gradient(90deg, #1B2537 0%, #243049 50%, #1B2537 100%);
+                background-size: 200% 100%;
+            }
+
+            .bulk-edit-btn {
+                background: var(--ink);
+                color: var(--page-bg);
+            }
+
+            .copy-toast,
+            .undo-toast {
+                background: #1E2A40;
+                box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+            }
+
+            .data-table tr.search-highlight,
+            .checklist-row.search-highlight {
+                animation-name: found-flash-dark;
+            }
+
+            @keyframes found-flash-dark {
+                0%, 60% { background: #3A3216; }
+                100% { background: transparent; }
+            }
+
+            .login-box h2 {
+                color: var(--ink);
+            }
+
+            .login-box input[type="password"],
+            .login-box select {
+                background: var(--surface-muted);
+                color: var(--ink);
+                border-color: var(--border-soft);
+            }
+        }
+
+        /* ---------- Web Interface Guidelines: touch, focus, content ---------- */
+        body {
+            -webkit-tap-highlight-color: rgba(31, 95, 174, 0.15);
+        }
+
+        button, a, input, select, label, .stat-card {
+            touch-action: manipulation;
+        }
+
+        .modal,
+        .modal-content {
+            overscroll-behavior: contain;
+        }
+
+        h1, h2, h3 {
+            text-wrap: balance;
+        }
+
+        .data-table td,
+        .stat-card .number {
+            font-variant-numeric: tabular-nums;
+        }
+
+        .data-table td {
+            overflow-wrap: anywhere;
+        }
+
+        .visually-hidden {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .skip-link {
+            position: fixed;
+            top: -100px;
+            right: 16px;
+            z-index: 3000;
+            padding: 10px 16px;
+            background: var(--brand-navy);
+            color: white;
+            border-radius: 0 0 10px 10px;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .skip-link:focus {
+            top: 0;
+        }
+
+        /* Dialogs take focus themselves (not their first field, so phones don't pop the keyboard) */
+        .modal-content:focus {
+            outline: none;
+        }
+
+        /* Rows and stat cards open from the keyboard too */
+        .data-table tr[tabindex]:focus-visible,
+        .stat-card:focus-visible {
+            outline: 3px solid var(--brand-blue);
+            outline-offset: -3px;
+        }
+    
+
+        /* ===== מחסן: תוספות על העיצוב של פלוגה ב' ===== */
+
+        .modal.open { display: flex; }
+        .dialog-modal.open { display: flex; }
+
+        /* לוגו מחסן: אייקון בתוך עיגול עם טבעת זהב, כמו הלוגו בפלוגה ב' */
+        .logo-svg {
+            width: 62px;
+            height: 62px;
+            border-radius: 50%;
+            background: var(--brand-blue-deep);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 0 0 2px var(--brand-gold), 0 4px 14px rgba(0, 0, 0, 0.45);
+            flex-shrink: 0;
+        }
+        .logo-svg .icon { width: 34px; height: 34px; color: #fff; }
+        .login-logo-svg {
+            width: 112px;
+            height: 112px;
+            border-radius: 50%;
+            background: var(--brand-blue-deep);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 16px;
+            box-shadow: 0 0 0 3px var(--brand-gold), 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        .login-logo-svg .icon { width: 60px; height: 60px; color: #fff; }
+        .login-subtitle { color: var(--brand-gold-light); font-size: 15px; margin-bottom: 20px; }
+        .login-box input[type="email"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            font-size: 16px;
+            text-align: center;
+            direction: ltr;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+        }
+
+        /* תג משתמש בכותרת */
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: #fff;
+            font-size: 14px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            border-radius: 20px;
+            padding: 6px 12px;
+        }
+        .user-chip-role {
+            background: var(--brand-gold);
+            color: var(--ink);
+            border-radius: 12px;
+            padding: 2px 8px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* באנר שגיאת הרשאות למסד הנתונים */
+        .db-error {
+            background: #FDECEA;
+            border: 1px solid #E5484D;
+            color: #7A1F22;
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        .db-error button {
+            margin-inline-start: 10px;
+            background: none;
+            border: 1px solid #E5484D;
+            color: #7A1F22;
+            border-radius: 6px;
+            padding: 4px 10px;
+            cursor: pointer;
+        }
+
+        /* רשת כרטיסי פריטים */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 16px;
+        }
+        .item-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border-soft);
+            display: flex;
+            flex-direction: column;
+        }
+        .item-card.status-low { border-color: #E0A331; box-shadow: 0 2px 12px rgba(224, 163, 49, 0.25); }
+        .item-card.status-out { border-color: #E5484D; box-shadow: 0 2px 12px rgba(229, 72, 77, 0.25); }
+        .item-photo {
+            width: 100%;
+            height: 150px;
+            object-fit: cover;
+            background: var(--surface-muted);
+            display: block;
+        }
+        .item-photo-empty {
+            height: 150px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--surface-muted);
+            color: var(--ink-muted);
+        }
+        .item-photo-empty .icon { width: 48px; height: 48px; }
+        .item-body { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+        .item-name { font-size: 17px; font-weight: 700; color: var(--ink); }
+        .item-meta { font-size: 13px; color: var(--ink-muted); display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+        .item-category {
+            background: var(--brand-blue-tint);
+            color: var(--brand-blue-deep);
+            border-radius: 12px;
+            padding: 2px 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .item-stock { display: flex; gap: 10px; align-items: center; font-size: 13px; color: var(--ink-muted); }
+        .item-min { font-size: 13px; }
+        .status-badge.status-ok { background: #E6F4EA; color: #137333; }
+        .status-badge.status-low { background: #FEF3C7; color: #92400E; }
+        .status-badge.status-out { background: #FDECEA; color: #B3261E; }
+
+        /* בקרת כמות */
+        .qty-stepper {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 4px;
+        }
+        .qty-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            border: 1px solid var(--brand-blue);
+            background: white;
+            color: var(--brand-blue);
+            font-size: 22px;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .qty-btn:active { background: var(--brand-blue-tint); }
+        .qty-value {
+            min-width: 56px;
+            text-align: center;
+            font-size: 24px;
+            font-weight: 700;
+            color: var(--ink);
+        }
+        .qty-custom { display: flex; gap: 8px; }
+        .qty-custom input {
+            flex: 1;
+            min-width: 0;
+            padding: 8px 10px;
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+        }
+        .qty-apply {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            background: var(--brand-blue);
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .item-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 6px; }
+
+        /* תמונה בחלון עריכה */
+        .item-photo-preview { margin-bottom: 10px; }
+        .item-photo-preview img {
+            max-width: 100%;
+            max-height: 180px;
+            border-radius: 10px;
+            display: block;
+        }
+        .item-photo-preview .photo-placeholder {
+            display: block;
+            padding: 24px;
+            text-align: center;
+            color: var(--ink-muted);
+            background: var(--surface-muted);
+            border-radius: 10px;
+        }
+        .photo-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+        .photo-actions .import-button { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+
+        /* שדות טופס בחלונות */
+        .modal-content label { display: block; font-weight: 600; margin-bottom: 6px; font-size: 14px; }
+        .modal-content input[type="text"],
+        .modal-content input[type="number"],
+        .modal-content input[type="email"],
+        .modal-content input[type="password"],
+        .modal-content select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid var(--border-soft);
+            border-radius: 8px;
+            font-size: 15px;
+            font-family: inherit;
+            box-sizing: border-box;
+            background: white;
+        }
+        .modal-content input:disabled { background: var(--surface-muted); color: var(--ink-muted); }
+
+        /* שורות קטגוריות */
+        #categories-list .list-section-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            background: white;
+            border-radius: 10px;
+            padding: 14px 18px;
+            margin-bottom: 10px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        .category-name { font-weight: 700; font-size: 16px; }
+        .category-count { color: var(--ink-muted); font-size: 13px; margin-inline-start: auto; }
+
+        /* יומן */
+        .delta-plus { color: #137333; font-weight: 700; }
+        .delta-minus { color: #B3261E; font-weight: 700; }
+        .data-table td, .data-table th { padding: 10px 12px; text-align: right; }
+        .data-table th { background: var(--surface-muted); }
+
+        @media (max-width: 640px) {
+            .items-grid { grid-template-columns: 1fr; }
+            .user-chip { display: none !important; }
+        }
+
+    </style>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+</head>
+
+<body>
+    <a class="skip-link" href="#main-content" hidden>דלג לתוכן הראשי</a>
+
+    <!-- Line icons (stroke-based, inherit text color) -->
+    <svg xmlns="http://www.w3.org/2000/svg" style="display: none;" aria-hidden="true">
+        <symbol id="icon-truck" viewBox="0 0 24 24"><path d="M2.5 6.5h11.5v10H2.5z"/><path d="M14 10h4.2l3.3 3.4v3.1H14z"/><circle cx="6.5" cy="17.5" r="1.9"/><circle cx="17.5" cy="17.5" r="1.9"/></symbol>
+        <symbol id="icon-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.3"/><path d="M3 19.5c.6-3.4 3-5.4 6-5.4s5.4 2 6 5.4"/><path d="M16 4.9a3.2 3.2 0 0 1 0 6.2"/><path d="M17.6 14.3c1.8.6 3 2.3 3.4 5.2"/></symbol>
+        <symbol id="icon-list" viewBox="0 0 24 24"><path d="M10.5 6.5H20M10.5 12H20M10.5 17.5H20"/><path d="M3.5 6.3l1.6 1.6 2.6-2.8"/><path d="M3.5 11.8l1.6 1.6 2.6-2.8"/><path d="M4 17.5h3.2"/></symbol>
+        <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="icon-upload" viewBox="0 0 24 24"><path d="M12 15.5V4"/><path d="M7.5 8.5L12 4l4.5 4.5"/><path d="M4 14.5V20h16v-5.5"/></symbol>
+        <symbol id="icon-share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="M8.7 10.7l6.6-3.9M8.7 13.3l6.6 3.9"/></symbol>
+        <symbol id="icon-pencil" viewBox="0 0 24 24"><path d="M4 20h4.2L19.3 8.9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l2.9 2.9"/></symbol>
+        <symbol id="icon-reset" viewBox="0 0 24 24"><path d="M4 4.5v5h5"/><path d="M5.2 14.5a7.2 7.2 0 1 0 1.6-7.4L4 9.5"/></symbol>
+        <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/></symbol>
+        <symbol id="icon-download" viewBox="0 0 24 24"><path d="M12 4v11.5"/><path d="M7.5 11L12 15.5 16.5 11"/><path d="M4 14.5V20h16v-5.5"/></symbol>
+        <symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.6"/><path d="M5 20c.8-3.8 3.6-6 7-6s6.2 2.2 7 6"/></symbol>
+        <symbol id="icon-chevron-up" viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/></symbol>
+        <symbol id="icon-id-card" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="11" r="2"/><path d="M5.5 16c.5-1.6 1.6-2.4 3-2.4s2.5.8 3 2.4"/><path d="M14 10h4M14 13.5h4"/></symbol>
+        <symbol id="icon-camera" viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.5h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></symbol>
+        <symbol id="icon-trash" viewBox="0 0 24 24"><path d="M4 7h16"/><path d="M9.5 7V4.5h5V7"/><path d="M6.5 7l.9 12.5h9.2L17.5 7"/><path d="M10 11v5M14 11v5"/></symbol>
+    <symbol id="icon-warehouse" viewBox="0 0 24 24"><path d="M2.5 9.5L12 4l9.5 5.5"/><path d="M5 10v10h14V10"/><path d="M9.5 20v-5h5v5"/><path d="M5 20h14"/></symbol><symbol id="icon-box" viewBox="0 0 24 24"><path d="M3.5 8L12 3.5 20.5 8v8L12 20.5 3.5 16z"/><path d="M3.5 8L12 12.5 20.5 8"/><path d="M12 12.5v8"/></symbol></svg>
+
+    <!-- Login Screen -->
+    <div id="login-screen" style="display:none">
+        <div class="login-box">
+            <div class="login-logo-svg" aria-hidden="true"><svg class="icon"><use href="#icon-warehouse" /></svg></div>
+            <h2>מחסן</h2>
+            <p class="login-subtitle">גדוד 6917</p>
+            <form id="login-form" onsubmit="handleLogin(event)">
+                <input type="email" id="login-email" placeholder="אימייל" aria-label="אימייל" required autocomplete="username" dir="ltr">
+                <input type="password" id="login-password" name="password" placeholder="סיסמה" aria-label="סיסמה" required autocomplete="current-password">
+                <p id="login-error" class="login-error" role="alert"></p>
+                <button type="submit" id="login-btn">כניסה</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-shell" style="display:none">
+        <header class="header">
+            <div class="header-content">
+                <div class="logo-svg" aria-hidden="true"><svg class="icon"><use href="#icon-warehouse" /></svg></div>
+                <div class="header-titles">
+                    <span class="header-unit">גדוד 6917</span>
+                    <h1 id="header-title">מחסן</h1>
+                </div>
+                <div class="header-actions">
+                    <div class="user-chip" id="user-chip" style="display:none">
+                        <span id="user-chip-name"></span>
+                        <span class="user-chip-role" id="user-chip-role"></span>
+                    </div>
+                    <div class="sync-indicator" id="sync-indicator" data-state="connecting" title="מתחבר לשרת" role="status">
+                        <span class="sync-dot"></span><span class="sync-label">מתחבר…</span>
+                    </div>
+                    <button type="button" id="logout-btn" class="logout-btn" onclick="handleLogout()" style="display:none">יציאה</button>
+                </div>
+            </div>
+        </header>
+
+        <!-- Offline notice: sticks to the top while offline -->
+        <div class="offline-banner" id="offline-banner" role="status">אין חיבור. השינויים נשמרים בטלפון ויישלחו כשהחיבור יחזור.</div>
+
+        <nav class="tabs" aria-label="מקטעים">
+            <button type="button" class="tab-button active" data-tab="items" onclick="setTab('items')" aria-current="page"><svg class="icon"><use href="#icon-list" /></svg><span>פריטים</span></button>
+            <button type="button" class="tab-button" data-tab="log" onclick="setTab('log')"><svg class="icon"><use href="#icon-reset" /></svg><span>יומן פעילות</span></button>
+            <button type="button" class="tab-button" data-tab="categories" onclick="setTab('categories')"><svg class="icon"><use href="#icon-plus" /></svg><span>קטגוריות</span></button>
+            <button type="button" class="tab-button" data-tab="users" id="tab-btn-users" onclick="setTab('users')" style="display:none"><svg class="icon"><use href="#icon-users" /></svg><span>ניהול משתמשים</span></button>
+        </nav>
+
+        <main class="container" id="main-content" tabindex="-1">
+            <!-- How current the data is: live, saving, or "updated N minutes ago" when offline -->
+            <div class="freshness-line" id="freshness-line" data-state="connecting"><span class="freshness-dot"></span><span id="freshness-text">מתחבר…</span></div>
+            <div id="db-error" class="db-error" style="display:none" role="alert"></div>
+
+            <!-- Items Tab -->
+            <div id="tab-items" class="tab-content" style="display:block">
+                <div class="stats-bar" id="items-stats-bar">
+                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('')">
+                        <h3>סה"כ פריטים</h3>
+                        <div class="number" id="stat-total-items">0</div>
+                    </div>
+                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('')">
+                        <h3>סה"כ יחידות</h3>
+                        <div class="number" id="stat-total-units">0</div>
+                    </div>
+                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('low')">
+                        <h3>מלאי נמוך</h3>
+                        <div class="number" id="stat-low">0</div>
+                    </div>
+                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('out')">
+                        <h3>אזל מהמלאי</h3>
+                        <div class="number" id="stat-out">0</div>
+                    </div>
+                </div>
+
+                <div class="actions-bar">
+                    <div class="actions-button-group">
+                        <button type="button" class="add-button" onclick="openItemModal()"><svg class="icon"><use href="#icon-plus" /></svg><span>הוסף פריט</span></button>
+                        <button type="button" class="import-button" title="ייצוא הפריטים המוצגים לאקסל" onclick="exportToExcel()"><svg class="icon"><use href="#icon-download" /></svg><span>ייצוא לאקסל</span></button>
+                        <label class="import-button" title="ייבוא פריטים מקובץ אקסל"><svg class="icon"><use href="#icon-upload" /></svg><span>ייבוא מאקסל</span><input type="file" accept=".xlsx,.xls,.csv" hidden onchange="handleImportFile(event)"></label>
+                    </div>
+                    <div class="filter-controls">
+                        <div class="filter-panel">
+                            <input type="search" id="search-items" class="search-box" placeholder="חיפוש פריט או מיקום" aria-label="חיפוש פריטים" oninput="applyItemFilters()">
+                            <select id="filter-category" aria-label="סינון לפי קטגוריה" class="search-box" onchange="applyItemFilters()">
+                                <option value="">כל הקטגוריות</option>
+                            </select>
+                            <select id="sort-items" aria-label="מיון פריטים" class="search-box sort-select" onchange="applyItemFilters()">
+                                <option value="name">מיון: שם</option>
+                                <option value="qty-asc">מיון: כמות עולה</option>
+                                <option value="qty-desc">מיון: כמות יורדת</option>
+                                <option value="category">מיון: קטגוריה</option>
+                            </select>
+                            <button type="button" class="clear-filters-link" onclick="clearItemFilters()">נקה סינון</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="items-grid" class="items-grid"></div>
+                <p id="items-empty" class="empty-state" style="display:none">אין פריטים במחסן עדיין. הוסיפו את הפריט הראשון.</p>
+            </div>
+
+            <!-- Activity Log Tab -->
+            <div id="tab-log" class="tab-content">
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>תאריך</th><th>פריט</th><th>משתמש</th><th>שינוי</th><th>כמות אחרי</th><th>הערה</th></tr>
+                        </thead>
+                        <tbody id="log-body"></tbody>
+                    </table>
+                </div>
+                <p id="log-empty" class="empty-state" style="display:none">אין רשומות יומן עדיין. כל הוספה או הורדה של כמות תופיע כאן.</p>
+            </div>
+
+            <!-- Categories Tab -->
+            <div id="tab-categories" class="tab-content">
+                <div class="actions-bar">
+                    <div class="actions-button-group">
+                        <input type="text" id="new-category-name" class="search-box" placeholder="שם קטגוריה חדשה" aria-label="שם קטגוריה חדשה">
+                        <button type="button" class="add-button" onclick="addCategory()"><svg class="icon"><use href="#icon-plus" /></svg><span>הוסף קטגוריה</span></button>
+                    </div>
+                </div>
+                <div id="categories-list"></div>
+            </div>
+
+            <!-- Admin: Users Tab -->
+            <div id="tab-users" class="tab-content">
+                <div class="actions-bar">
+                    <div class="actions-button-group">
+                        <button type="button" class="add-button" onclick="openUserModal()"><svg class="icon"><use href="#icon-user" /></svg><span>הוסף משתמש</span></button>
+                    </div>
+                </div>
+                <div class="table-scroll">
+                    <table class="data-table">
+                        <thead>
+                            <tr><th>שם</th><th>אימייל</th><th>תפקיד</th><th>סטטוס</th><th>פעולות</th></tr>
+                        </thead>
+                        <tbody id="users-body"></tbody>
+                    </table>
+                </div>
+                <p id="users-empty" class="empty-state" style="display:none">אין משתמשים רשומים.</p>
+            </div>
+        </main>
+    </div>
+
+    <!-- Item modal -->
+    <div id="item-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="item-modal-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="item-modal-title">הוספת פריט חדש</h2>
+                <button type="button" class="close-button" onclick="closeItemModal()" aria-label="סגור">×</button>
+            </div>
+            <form onsubmit="saveItem(event)">
+                <div class="form-group">
+                    <label for="item-name">שם הפריט</label>
+                    <input type="text" id="item-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="item-category">קטגוריה</label>
+                    <select id="item-category"></select>
+                </div>
+                <div class="form-group">
+                    <label for="item-quantity">כמות</label>
+                    <input type="number" id="item-quantity" min="0" step="1" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="item-min-quantity">כמות מינימום (להתראת מלאי נמוך)</label>
+                    <input type="number" id="item-min-quantity" min="0" step="1" value="0">
+                </div>
+                <div class="form-group">
+                    <label for="item-location">מיקום / מדף</label>
+                    <input type="text" id="item-location" placeholder="לדוגמה: מדף 3, ארגז ב">
+                </div>
+                <div class="form-group">
+                    <label>תמונה</label>
+                    <div id="item-photo-preview" class="item-photo-preview"></div>
+                    <div class="photo-actions">
+                        <label class="import-button" for="item-photo-input"><svg class="icon"><use href="#icon-camera" /></svg><span>צלם או בחר תמונה</span></label>
+                        <input type="file" id="item-photo-input" accept="image/*" hidden onchange="handleItemPhotoFile(event)">
+                        <button type="button" id="item-photo-remove" class="btn-delete" onclick="removeItemPhoto()" style="display:none">הסר תמונה</button>
+                    </div>
+                </div>
+                <div class="form-footer">
+                    <button type="submit" class="submit-button">שמירה</button>
+                    <button type="button" class="dialog-cancel-btn" onclick="closeItemModal()">ביטול</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- User modal -->
+    <div id="user-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="user-modal-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="user-modal-title">משתמש חדש</h2>
+                <button type="button" class="close-button" onclick="closeUserModal()" aria-label="סגור">×</button>
+            </div>
+            <form onsubmit="saveUser(event)">
+                <div class="form-group">
+                    <label for="user-name">שם</label>
+                    <input type="text" id="user-name" required>
+                </div>
+                <div class="form-group">
+                    <label for="user-email">אימייל</label>
+                    <input type="email" id="user-email" required dir="ltr">
+                </div>
+                <div class="form-group" id="user-password-row">
+                    <label for="user-password">סיסמה (6 תווים לפחות)</label>
+                    <input type="password" id="user-password" minlength="6" autocomplete="new-password">
+                </div>
+                <div class="form-group">
+                    <label for="user-role">תפקיד</label>
+                    <select id="user-role">
+                        <option value="user">משתמש</option>
+                        <option value="admin">מנהל</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="checkbox-label"><input type="checkbox" id="user-active" checked> חשבון פעיל</label>
+                </div>
+                <div class="form-footer">
+                    <button type="submit" class="submit-button">שמירה</button>
+                    <button type="button" class="dialog-cancel-btn" onclick="closeUserModal()">ביטול</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm delete dialog -->
+    <div id="confirm-dialog" class="modal dialog-modal" role="dialog" aria-modal="true">
+        <div class="modal-content dialog-content">
+            <p id="confirm-message" class="confirm-message"></p>
+            <div class="dialog-actions">
+                <button type="button" class="danger-button" onclick="confirmDeleteItem()">מחיקה</button>
+                <button type="button" class="dialog-cancel-btn" onclick="cancelDeleteItem()">ביטול</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="copy-toast" class="copy-toast" role="status"></div>
+
+    <script>
+'use strict';
+/* ============================================================
+   מחסן - גדוד 6917
+   אפליקציית ניהול מחסן. מבוססת על אפליקציית "פלוגה ב'" -
+   אותו עיצוב, אותו פרויקט Firebase, אותו דפוס עבודה.
+   ============================================================ */
+
+/* ---------- הגדרות ---------- */
+const DB_ROOT = 'warehouse';              // נתיב הבסיס במסד הנתונים (קל לשינוי)
+const ADMIN_EMAIL = 'admin@fleet.com';    // החשבון הראשון - מנהל המחסן
+const ITEM_PHOTO_MAX_SIDE = 800;          // תמונת פריט מוקטנת ל-800 פיקסלים לכל היותר
+const ITEM_PHOTO_MAX_CHARS = 200000;      // תקרת גודל לתמונה כ-base64
+const LOG_LIMIT = 200;                    // כמה רשומות יומן מוצגות
+const DEFAULT_CATEGORIES = ['כללי', 'ציוד', 'מזון', 'ביגוד', 'חלפים', 'כלים'];
+
+const firebaseConfig = {
+            apiKey: "AIzaSyDlHH-T44B7-9KGteM2Fo2mO7Q1j_vOn88",
+            authDomain: "fleet-dashboard-e1c72.firebaseapp.com",
+            databaseURL: "https://fleet-dashboard-e1c72-default-rtdb.firebaseio.com",
+            projectId: "fleet-dashboard-e1c72",
+            storageBucket: "fleet-dashboard-e1c72.firebasestorage.app",
+            messagingSenderId: "48562204954",
+            appId: "1:48562204954:web:4fad6b0c94874f4ea73ca3"
+        };
+
+/* ---------- מצב ---------- */
+let database = null;
+let firebaseEnabled = false;
+let secondaryApp = null;
+let currentUser = null;                    // { uid, email, name, role }
+let items = {};                           // itemId -> item
+let categories = {};                      // catId -> { name }
+let users = {};                           // uid -> user record
+let logEntries = [];                      // [{...log}]
+let activeTab = 'items';
+let itemFilter = { text: '', category: '', sort: 'name', stock: '' };
+let listenerRefs = [];
+let itemPhotoData = '';                   // תמונה זמנית בחלון הוספה/עריכה
+let editingItemId = null;
+let editingUserId = null;
+let syncState = { isConnected: false, hasConnectedOnce: false, pendingWrites: 0, lastWriteFailed: false };
+let toastHideTimer = null;
+let dataLoaded = { items: false, categories: false, log: false };
+
+/* ---------- עזרים ---------- */
+function escapeHtml(text) {
+    const container = document.createElement('div');
+    container.textContent = text == null ? '' : String(text);
+    return container.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function showToast(message, isError) {
+    const toast = document.getElementById('copy-toast');
+    if (!toast) return;
+    toast.textContent = message;
+    toast.classList.toggle('error', !!isError);
+    toast.classList.add('show');
+    clearTimeout(toastHideTimer);
+    toastHideTimer = setTimeout(() => toast.classList.remove('show'), isError ? 6000 : 2500);
+}
+
+function isPermissionError(error) {
+    if (!error) return false;
+    const code = String(error.code || '');
+    return code === 'PERMISSION_DENIED' || /permission denied/i.test(String(error.message || ''));
+}
+
+/* הודעת שגיאה ברורה בעברית כשאין הרשאה למסד הנתונים */
+function handleDbError(error, what) {
+    console.error('Database error' + (what ? ' (' + what + ')' : '') + ':', error);
+    syncState.lastWriteFailed = true;
+    renderSyncIndicator();
+    const banner = document.getElementById('db-error');
+    if (banner) {
+        banner.style.display = 'block';
+        banner.innerHTML = 'אין הרשאה לקרוא או לכתוב נתונים במחסן. יש לעדכן את כללי מסד הנתונים (Realtime Database) ב-Firebase Console לפי ההוראות ב-README. ' +
+            '<button type="button" onclick="document.getElementById(\'db-error\').style.display=\'none\'">סגור</button>';
+    }
+    showToast(isPermissionError(error)
+        ? 'אין הרשאה למסד הנתונים. עדכנו את הכללים ב-Firebase Console.'
+        : 'שגיאה בשמירת הנתונים. נסו שוב.', true);
+}
+
+function trackWrite(promise) {
+    syncState.pendingWrites++;
+    renderSyncIndicator();
+    return promise
+        .then(result => { syncState.pendingWrites--; syncState.lastWriteFailed = false; renderSyncIndicator(); return result; })
+        .catch(error => { syncState.pendingWrites--; handleDbError(error, 'write'); throw error; });
+}
+
+function formatDateTime(timestamp) {
+    if (!timestamp) return '';
+    const date = new Date(timestamp);
+    const pad = n => String(n).padStart(2, '0');
+    return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear() +
+        ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes());
+}
+
+function describeTimeAgo(timestamp) {
+    if (!timestamp) return '';
+    const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000));
+    if (seconds < 60) return 'עכשיו';
+    if (seconds < 3600) return 'לפני ' + Math.floor(seconds / 60) + ' דקות';
+    if (seconds < 86400) return 'לפני ' + Math.floor(seconds / 3600) + ' שעות';
+    return 'לפני ' + Math.floor(seconds / 86400) + ' ימים';
+}
+
+/* ---------- מחוון סנכרון ובאנר אופליין (כמו בפלוגה ב') ---------- */
+function renderSyncIndicator() {
+    const indicator = document.getElementById('sync-indicator');
+    if (!indicator) return;
+    let state, label, hint;
+    const isOffline = !syncState.isConnected && (syncState.hasConnectedOnce || !navigator.onLine);
+    document.body.classList.toggle('is-offline', firebaseEnabled && isOffline);
+    if (!firebaseEnabled || isOffline) {
+        state = 'offline'; label = 'אין חיבור'; hint = 'אין חיבור לשרת. שינויים יישמרו כשהחיבור יחזור.';
+    } else if (!syncState.isConnected) {
+        state = 'connecting'; label = 'מתחבר…'; hint = 'מתחבר לשרת';
+    } else if (syncState.lastWriteFailed) {
+        state = 'error'; label = 'לא נשמר'; hint = 'השינוי האחרון לא נשמר בשרת';
+    } else if (syncState.pendingWrites > 0) {
+        state = 'saving'; label = 'שומר…'; hint = 'שומר שינויים בשרת';
+    } else {
+        state = 'synced'; label = 'מסונכרן'; hint = 'כל השינויים נשמרו בשרת';
+    }
+    indicator.dataset.state = state;
+    indicator.title = hint;
+    const labelEl = indicator.querySelector('.sync-label');
+    if (labelEl) labelEl.textContent = label;
+    renderFreshnessLine(state);
+}
+
+function renderFreshnessLine(state) {
+    const line = document.getElementById('freshness-line');
+    if (!line) return;
+    const texts = {
+        synced: 'הנתונים מעודכנים',
+        saving: 'שומר שינויים…',
+        offline: 'אין חיבור - מוצגים הנתונים האחרונים שנשמרו',
+        error: 'השינוי האחרון לא נשמר - בדקו את החיבור וההרשאות',
+        connecting: 'מתחבר…'
+    };
+    line.dataset.state = state;
+    const textEl = document.getElementById('freshness-text');
+    if (textEl) textEl.textContent = texts[state] || '';
+}
+
+function watchConnectionState() {
+    database.ref('.info/connected').on('value', snapshot => {
+        syncState.isConnected = snapshot.val() === true;
+        if (syncState.isConnected) syncState.hasConnectedOnce = true;
+        renderSyncIndicator();
+    });
+}
+
+/* ---------- אתחול Firebase והתחברות ---------- */
+function initFirebase() {
+    try {
+        if (firebaseConfig && firebaseConfig.apiKey) {
+            firebase.initializeApp(firebaseConfig);
+            database = firebase.database();
+            firebaseEnabled = true;
+            renderSyncIndicator();
+            watchConnectionState();
+            firebase.auth().onAuthStateChanged(user => {
+                if (!user) { showLoginScreen(); return; }
+                resolveUserRecord(user);
+            });
+        } else {
+            renderSyncIndicator();
+            showToast('Firebase לא הוגדר באפליקציה', true);
+        }
+    } catch (error) {
+        console.error('Firebase initialization error:', error);
+        renderSyncIndicator();
+        showToast('שגיאה באתחול Firebase', true);
+    }
+}
+
+/* בדיקת רשומת המשתמש במחסן לאחר התחברות.
+   החשבון admin@fleet.com הוא המנהל הראשון - נוצרת לו רשומת מנהל אוטומטית. */
+function resolveUserRecord(user) {
+    database.ref(DB_ROOT + '/users/' + user.uid).once('value')
+        .then(snapshot => {
+            const record = snapshot.val();
+            if (record) {
+                if (record.active === false) {
+                    firebase.auth().signOut();
+                    setLoginError('החשבון מושבת. פנו למנהל המערכת.');
+                    return;
+                }
+                enterApp({ uid: user.uid, email: user.email, name: record.name || user.email, role: record.role || 'user' });
+                return;
+            }
+            if (user.email && user.email.toLowerCase() === ADMIN_EMAIL) {
+                const adminRecord = { name: 'מנהל מחסן', email: user.email, role: 'admin', active: true, createdAt: Date.now() };
+                database.ref(DB_ROOT + '/users/' + user.uid).set(adminRecord)
+                    .then(() => enterApp({ uid: user.uid, email: user.email, name: adminRecord.name, role: 'admin' }))
+                    .catch(error => { handleDbError(error, 'bootstrap admin'); firebase.auth().signOut(); });
+                return;
+            }
+            firebase.auth().signOut();
+            setLoginError('החשבון לא רשום במחסן. פנו למנהל המערכת שיוסיף אתכם.');
+        })
+        .catch(error => { handleDbError(error, 'user record'); firebase.auth().signOut(); });
+}
+
+function setLoginError(message) {
+    const errorEl = document.getElementById('login-error');
+    if (errorEl) errorEl.textContent = message;
+    showLoginScreen();
+}
+
+function handleLogin(event) {
+    event.preventDefault();
+    const email = document.getElementById('login-email').value.trim();
+    const password = document.getElementById('login-password').value;
+    const loginBtn = document.getElementById('login-btn');
+    const loginError = document.getElementById('login-error');
+    loginBtn.disabled = true;
+    loginBtn.textContent = 'מתחבר…';
+    loginError.textContent = '';
+    firebase.auth().signInWithEmailAndPassword(email, password)
+        .catch(error => {
+            let message = 'התחברות נכשלה. בדקו את הפרטים ונסו שוב.';
+            if (error && (error.code === 'auth/user-not-found' || error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential')) {
+                message = 'אימייל או סיסמה שגויים. נסו שוב.';
+            } else if (error && error.code === 'auth/too-many-requests') {
+                message = 'יותר מדי ניסיונות. המתינו כמה דקות ונסו שוב.';
+            }
+            loginError.textContent = message;
+            loginBtn.disabled = false;
+            loginBtn.textContent = 'כניסה';
+        });
+}
+
+function handleLogout() {
+    stopListeners();
+    currentUser = null;
+    firebase.auth().signOut();
+}
+
+function showLoginScreen() {
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app-shell').style.display = 'none';
+    const loginBtn = document.getElementById('login-btn');
+    if (loginBtn) { loginBtn.disabled = false; loginBtn.textContent = 'כניסה'; }
+}
+
+function enterApp(user) {
+    currentUser = user;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app-shell').style.display = 'block';
+    const userChip = document.getElementById('user-chip');
+    if (userChip) {
+        userChip.style.display = 'flex';
+        document.getElementById('user-chip-name').textContent = user.name;
+        document.getElementById('user-chip-role').textContent = user.role === 'admin' ? 'מנהל' : 'משתמש';
+    }
+    document.getElementById('logout-btn').style.display = 'inline-flex';
+    const adminTab = document.getElementById('tab-btn-users');
+    if (adminTab) adminTab.style.display = user.role === 'admin' ? '' : 'none';
+    setupListeners();
+    setTab('items');
+}
+
+/* ---------- האזנה לנתונים ---------- */
+function stopListeners() {
+    listenerRefs.forEach(ref => ref.off());
+    listenerRefs = [];
+    dataLoaded = { items: false, categories: false, log: false };
+}
+
+function setupListeners() {
+    stopListeners();
+    const listenTo = (childPath, onValue, onError) => {
+        const ref = database.ref(DB_ROOT + '/' + childPath);
+        ref.on('value', onValue, error => { if (onError) onError(error); else handleDbError(error, childPath); });
+        listenerRefs.push(ref);
+    };
+
+    listenTo('items', snapshot => {
+        items = snapshot.val() || {};
+        dataLoaded.items = true;
+        renderItems();
+        renderStats();
+    });
+
+    listenTo('categories', snapshot => {
+        categories = snapshot.val() || {};
+        dataLoaded.categories = true;
+        if (Object.keys(categories).length === 0) { seedCategories(); return; }
+        populateCategorySelects();
+        renderCategories();
+        renderItems();
+    });
+
+    listenTo('log', snapshot => {
+        const data = snapshot.val() || {};
+        logEntries = Object.entries(data)
+            .map(([id, entry]) => Object.assign({ id }, entry))
+            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
+            .slice(0, LOG_LIMIT);
+        dataLoaded.log = true;
+        renderLog();
+    }, error => handleDbError(error, 'log'));
+
+    // רשימת המשתמשים נטענת רק למנהל
+    if (currentUser && currentUser.role === 'admin') {
+        listenTo('users', snapshot => {
+            users = snapshot.val() || {};
+            renderUsers();
+        }, error => handleDbError(error, 'users'));
+    }
+}
+
+function seedCategories() {
+    if (!currentUser) return;
+    const updates = {};
+    DEFAULT_CATEGORIES.forEach(name => {
+        updates[database.ref(DB_ROOT + '/categories').push().key] = { name };
+    });
+    trackWrite(database.ref(DB_ROOT + '/categories').update(updates)).catch(() => {});
+}
+
+/* ---------- לשוניות ---------- */
+function setTab(tabName) {
+    activeTab = tabName;
+    document.querySelectorAll('.tab-button[data-tab]').forEach(btn => {
+        const isActive = btn.dataset.tab === tabName;
+        btn.classList.toggle('active', isActive);
+        if (isActive) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
+    });
+    document.querySelectorAll('.tab-content').forEach(section => {
+        section.style.display = section.id === 'tab-' + tabName ? 'block' : 'none';
+    });
+    if (tabName === 'items') renderItems();
+    if (tabName === 'log') renderLog();
+    if (tabName === 'categories') renderCategories();
+    if (tabName === 'users') renderUsers();
+}
+
+/* ---------- פריטים: תצוגה, סטטיסטיקה, חיפוש וסינון ---------- */
+function itemStatus(item) {
+    const qty = item.quantity || 0;
+    if (qty <= 0) return 'out';
+    if (qty <= (item.minQuantity || 0)) return 'low';
+    return 'ok';
+}
+
+function statusLabel(item) {
+    const status = itemStatus(item);
+    if (status === 'out') return 'אזל מהמלאי';
+    if (status === 'low') return 'מלאי נמוך';
+    return 'תקין';
+}
+
+function renderStats() {
+    const list = Object.values(items);
+    const totalUnits = list.reduce((sum, item) => sum + (item.quantity || 0), 0);
+    const lowCount = list.filter(item => itemStatus(item) === 'low').length;
+    const outCount = list.filter(item => itemStatus(item) === 'out').length;
+    setText('stat-total-items', list.length);
+    setText('stat-total-units', totalUnits);
+    setText('stat-low', lowCount);
+    setText('stat-out', outCount);
+}
+
+function setText(id, value) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = value;
+}
+
+function filterByStatCard(stock) {
+    itemFilter.stock = stock;
+    setTab('items');
+    renderItems();
+}
+
+function getFilteredItems() {
+    let list = Object.entries(items).map(([id, item]) => Object.assign({ id }, item));
+    if (itemFilter.text) {
+        const needle = itemFilter.text.trim().toLowerCase();
+        list = list.filter(item =>
+            (item.name || '').toLowerCase().includes(needle) ||
+            (item.location || '').toLowerCase().includes(needle));
+    }
+    if (itemFilter.category) {
+        list = list.filter(item => item.category === itemFilter.category);
+    }
+    if (itemFilter.stock === 'low') list = list.filter(item => itemStatus(item) === 'low');
+    if (itemFilter.stock === 'out') list = list.filter(item => itemStatus(item) === 'out');
+    const sort = itemFilter.sort;
+    list.sort((a, b) => {
+        if (sort === 'qty-asc') return (a.quantity || 0) - (b.quantity || 0);
+        if (sort === 'qty-desc') return (b.quantity || 0) - (a.quantity || 0);
+        if (sort === 'category') return String(a.category || '').localeCompare(String(b.category || ''), 'he');
+        return String(a.name || '').localeCompare(String(b.name || ''), 'he');
+    });
+    return list;
+}
+
+function renderItems() {
+    const grid = document.getElementById('items-grid');
+    const empty = document.getElementById('items-empty');
+    if (!grid) return;
+    const list = getFilteredItems();
+    if (!list.length) {
+        grid.innerHTML = '';
+        if (empty) empty.style.display = 'block';
+        return;
+    }
+    if (empty) empty.style.display = 'none';
+    grid.innerHTML = list.map(item => {
+        const status = itemStatus(item);
+        const photo = item.photo
+            ? '<img class="item-photo" src="' + escapeHtml(item.photo) + '" alt="">'
+            : '<div class="item-photo item-photo-empty"><svg class="icon"><use href="#icon-box" /></svg></div>';
+        const adminButtons = currentUser && currentUser.role === 'admin'
+            ? '<button type="button" class="btn-edit" onclick="openItemModal(\'' + item.id + '\')">עריכה</button>' +
+              '<button type="button" class="btn-delete" onclick="askDeleteItem(\'' + item.id + '\')">מחיקה</button>'
+            : '';
+        return '<article class="item-card status-' + status + '">' +
+            photo +
+            '<div class="item-body">' +
+                '<h3 class="item-name">' + escapeHtml(item.name) + '</h3>' +
+                '<div class="item-meta">' +
+                    '<span class="item-category">' + escapeHtml(item.category || 'כללי') + '</span>' +
+                    (item.location ? '<span class="meta-separator">•</span><span>' + escapeHtml(item.location) + '</span>' : '') +
+                '</div>' +
+                '<div class="item-stock">' +
+                    '<span class="status-badge status-' + status + '">' + statusLabel(item) + '</span>' +
+                    '<span class="item-min">מינימום: ' + (item.minQuantity || 0) + '</span>' +
+                '</div>' +
+                '<div class="qty-stepper">' +
+                    '<button type="button" class="qty-btn" onclick="changeQuantity(\'' + item.id + '\', -1)" aria-label="הורד אחד">−</button>' +
+                    '<span class="qty-value">' + (item.quantity || 0) + '</span>' +
+                    '<button type="button" class="qty-btn" onclick="changeQuantity(\'' + item.id + '\', 1)" aria-label="הוסף אחד">+</button>' +
+                '</div>' +
+                '<div class="qty-custom">' +
+                    '<input type="number" inputmode="numeric" placeholder="כמות" id="qty-custom-' + item.id + '" aria-label="כמות מותאמת">' +
+                    '<button type="button" class="qty-apply" onclick="applyCustomDelta(\'' + item.id + '\')">עדכן</button>' +
+                '</div>' +
+                '<div class="item-actions">' + adminButtons + '</div>' +
+            '</div>' +
+        '</article>';
+    }).join('');
+}
+
+/* ---------- שינוי כמויות (כל משתמש) ---------- */
+function changeQuantity(itemId, delta) {
+    const item = items[itemId];
+    if (!item || !currentUser) return;
+    if (delta < 0 && (item.quantity || 0) + delta < 0) {
+        showToast('לא ניתן להוריד מתחת לאפס', true);
+        return;
+    }
+    const quantityRef = database.ref(DB_ROOT + '/items/' + itemId + '/quantity');
+    syncState.pendingWrites++;
+    renderSyncIndicator();
+    quantityRef.transaction(
+        current => Math.max(0, (current || 0) + delta),
+        (error, committed, snapshot) => {
+            syncState.pendingWrites--;
+            if (error) { handleDbError(error, 'quantity'); renderSyncIndicator(); return; }
+            syncState.lastWriteFailed = false;
+            renderSyncIndicator();
+            if (!committed) return;
+            const after = snapshot.val();
+            writeLogEntry({ itemId, itemName: item.name, userName: currentUser.name, delta, quantityAfter: after, note: '', timestamp: Date.now() });
+            database.ref(DB_ROOT + '/items/' + itemId + '/updatedAt').set(Date.now()).catch(err => handleDbError(err, 'updatedAt'));
+        }
+    );
+}
+
+function applyCustomDelta(itemId) {
+    const input = document.getElementById('qty-custom-' + itemId);
+    if (!input) return;
+    const delta = parseInt(input.value, 10);
+    if (!delta) { showToast('הכניסו כמות שונה מאפס', true); return; }
+    input.value = '';
+    changeQuantity(itemId, delta);
+}
+
+function writeLogEntry(entry) {
+    trackWrite(database.ref(DB_ROOT + '/log').push(entry)).catch(() => {});
+}
+
+/* ---------- הוספה ועריכת פריט ---------- */
+function openItemModal(itemId) {
+    editingItemId = itemId || null;
+    const item = itemId ? items[itemId] : null;
+    document.getElementById('item-modal-title').textContent = item ? 'עריכת פריט' : 'הוספת פריט חדש';
+    document.getElementById('item-name').value = item ? item.name : '';
+    document.getElementById('item-quantity').value = item ? item.quantity : 0;
+    document.getElementById('item-min-quantity').value = item ? (item.minQuantity || 0) : 0;
+    document.getElementById('item-location').value = item ? (item.location || '') : '';
+    populateCategorySelects();
+    document.getElementById('item-category').value = item ? (item.category || '') : '';
+    itemPhotoData = item ? (item.photo || '') : '';
+    renderItemPhotoPreview();
+    document.getElementById('item-modal').classList.add('open');
+}
+
+function closeItemModal() {
+    document.getElementById('item-modal').classList.remove('open');
+    editingItemId = null;
+    itemPhotoData = '';
+}
+
+function renderItemPhotoPreview() {
+    const preview = document.getElementById('item-photo-preview');
+    const removeBtn = document.getElementById('item-photo-remove');
+    if (!preview) return;
+    if (itemPhotoData) {
+        preview.innerHTML = '<img src="' + escapeHtml(itemPhotoData) + '" alt="תמונת הפריט">';
+        removeBtn.style.display = '';
+    } else {
+        preview.innerHTML = '<span class="photo-placeholder">אין תמונה</span>';
+        removeBtn.style.display = 'none';
+    }
+}
+
+function handleItemPhotoFile(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) {
+        showToast('בחרו קובץ תמונה', true);
+        return;
+    }
+    shrinkImageFile(file)
+        .then(dataUrl => { itemPhotoData = dataUrl; renderItemPhotoPreview(); })
+        .catch(() => showToast('לא ניתן לקרוא את התמונה', true));
+}
+
+function removeItemPhoto() {
+    itemPhotoData = '';
+    renderItemPhotoPreview();
+}
+
+/* הקטנת תמונה בצד הלקוח לפני השמירה (כמו תמונת הרישיון בפלוגה ב') */
+function shrinkImageFile(imageFile) {
+    const imageUrl = URL.createObjectURL(imageFile);
+    return (async () => {
+        try {
+            const sourceImage = await new Promise((resolve, reject) => {
+                const loadingImage = new Image();
+                loadingImage.onload = () => resolve(loadingImage);
+                loadingImage.onerror = reject;
+                loadingImage.src = imageUrl;
+            });
+            const canvas = document.createElement('canvas');
+            const drawAtScale = scale => {
+                canvas.width = Math.max(1, Math.round(sourceImage.naturalWidth * scale));
+                canvas.height = Math.max(1, Math.round(sourceImage.naturalHeight * scale));
+                const context = canvas.getContext('2d');
+                context.fillStyle = '#FFFFFF';
+                context.fillRect(0, 0, canvas.width, canvas.height);
+                context.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+            };
+            let scale = Math.min(1, ITEM_PHOTO_MAX_SIDE / Math.max(sourceImage.naturalWidth, sourceImage.naturalHeight));
+            let quality = 0.82;
+            drawAtScale(scale);
+            let photoData = canvas.toDataURL('image/jpeg', quality);
+            while (photoData.length > ITEM_PHOTO_MAX_CHARS && canvas.width > 300) {
+                if (quality > 0.55) { quality -= 0.1; }
+                else { scale *= 0.8; drawAtScale(scale); }
+                photoData = canvas.toDataURL('image/jpeg', quality);
+            }
+            return photoData;
+        } finally {
+            URL.revokeObjectURL(imageUrl);
+        }
+    })();
+}
+
+function saveItem(event) {
+    event.preventDefault();
+    const name = document.getElementById('item-name').value.trim();
+    if (!name) { showToast('הכניסו שם פריט', true); return; }
+    const category = document.getElementById('item-category').value || 'כללי';
+    const quantity = Math.max(0, parseInt(document.getElementById('item-quantity').value, 10) || 0);
+    const minQuantity = Math.max(0, parseInt(document.getElementById('item-min-quantity').value, 10) || 0);
+    const location = document.getElementById('item-location').value.trim();
+    const now = Date.now();
+    if (editingItemId) {
+        const updates = { name, category, quantity, minQuantity, location, photo: itemPhotoData, updatedAt: now };
+        trackWrite(database.ref(DB_ROOT + '/items/' + editingItemId).update(updates))
+            .then(() => { showToast('הפריט עודכן'); closeItemModal(); })
+            .catch(() => {});
+    } else {
+        const record = { name, category, quantity, minQuantity, location, photo: itemPhotoData, createdAt: now, updatedAt: now };
+        trackWrite(database.ref(DB_ROOT + '/items').push(record))
+            .then(() => { showToast('הפריט נוסף למחסן'); closeItemModal(); })
+            .catch(() => {});
+    }
+}
+
+let pendingDeleteItemId = null;
+function askDeleteItem(itemId) {
+    pendingDeleteItemId = itemId;
+    const item = items[itemId];
+    document.getElementById('confirm-message').textContent = 'למחוק את הפריט "' + (item ? item.name : '') + '" מהמחסן? לא ניתן לבטל.';
+    document.getElementById('confirm-dialog').classList.add('open');
+}
+
+function confirmDeleteItem() {
+    document.getElementById('confirm-dialog').classList.remove('open');
+    if (!pendingDeleteItemId) return;
+    const item = items[pendingDeleteItemId];
+    const id = pendingDeleteItemId;
+    pendingDeleteItemId = null;
+    trackWrite(database.ref(DB_ROOT + '/items/' + id).remove())
+        .then(() => {
+            showToast('הפריט נמחק');
+            if (item && currentUser) {
+                writeLogEntry({ itemId: id, itemName: item.name, userName: currentUser.name, delta: 0, quantityAfter: 0, note: 'הפריט נמחק', timestamp: Date.now() });
+            }
+        })
+        .catch(() => {});
+}
+
+function cancelDeleteItem() {
+    document.getElementById('confirm-dialog').classList.remove('open');
+    pendingDeleteItemId = null;
+}
+
+/* ---------- קטגוריות ---------- */
+function populateCategorySelects() {
+    const names = Object.values(categories).map(cat => cat.name).sort((a, b) => a.localeCompare(b, 'he'));
+    const itemSelect = document.getElementById('item-category');
+    if (itemSelect) {
+        const current = itemSelect.value;
+        itemSelect.innerHTML = names.map(name => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join('');
+        if (current && names.includes(current)) itemSelect.value = current;
+    }
+    const filterSelect = document.getElementById('filter-category');
+    if (filterSelect) {
+        const current = filterSelect.value;
+        filterSelect.innerHTML = '<option value="">כל הקטגוריות</option>' +
+            names.map(name => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join('');
+        if (current && names.includes(current)) filterSelect.value = current;
+    }
+}
+
+function renderCategories() {
+    const list = document.getElementById('categories-list');
+    if (!list) return;
+    const entries = Object.entries(categories).map(([id, cat]) => ({ id, name: cat.name }))
+        .sort((a, b) => a.name.localeCompare(b.name, 'he'));
+    if (!entries.length) {
+        list.innerHTML = '<p class="empty-state">אין קטגוריות עדיין.</p>';
+        return;
+    }
+    list.innerHTML = entries.map(cat => {
+        const count = Object.values(items).filter(item => item.category === cat.name).length;
+        return '<div class="list-section-row">' +
+            '<span class="category-name">' + escapeHtml(cat.name) + '</span>' +
+            '<span class="category-count">' + count + ' פריטים</span>' +
+            '<span class="action-buttons">' +
+                '<button type="button" class="btn-edit" onclick="renameCategory(\'' + cat.id + '\')">שינוי שם</button>' +
+                '<button type="button" class="btn-delete" onclick="deleteCategory(\'' + cat.id + '\')">מחיקה</button>' +
+            '</span>' +
+        '</div>';
+    }).join('');
+}
+
+function addCategory() {
+    const input = document.getElementById('new-category-name');
+    const name = input.value.trim();
+    if (!name) { showToast('הכניסו שם קטגוריה', true); return; }
+    if (Object.values(categories).some(cat => cat.name === name)) {
+        showToast('קטגוריה כזו כבר קיימת', true);
+        return;
+    }
+    input.value = '';
+    trackWrite(database.ref(DB_ROOT + '/categories').push({ name }))
+        .then(() => showToast('הקטגוריה נוספה'))
+        .catch(() => {});
+}
+
+function renameCategory(catId) {
+    const cat = categories[catId];
+    if (!cat) return;
+    const name = prompt('שם חדש לקטגוריה "' + cat.name + '":', cat.name);
+    if (name == null) return;
+    const trimmed = name.trim();
+    if (!trimmed || trimmed === cat.name) return;
+    const oldName = cat.name;
+    trackWrite(database.ref(DB_ROOT + '/categories/' + catId).update({ name: trimmed }))
+        .then(() => {
+            // עדכון כל הפריטים שהיו בקטגוריה הישנה
+            const updates = {};
+            Object.entries(items).forEach(([id, item]) => {
+                if (item.category === oldName) updates[DB_ROOT + '/items/' + id + '/category'] = trimmed;
+            });
+            if (Object.keys(updates).length) database.ref().update(updates).catch(err => handleDbError(err, 'rename category items'));
+            showToast('שם הקטגוריה עודכן');
+        })
+        .catch(() => {});
+}
+
+function deleteCategory(catId) {
+    const cat = categories[catId];
+    if (!cat) return;
+    const inUse = Object.values(items).some(item => item.category === cat.name);
+    if (inUse) {
+        showToast('לא ניתן למחוק קטגוריה שיש בה פריטים. העבירו את הפריטים קודם.', true);
+        return;
+    }
+    if (!confirm('למחוק את הקטגוריה "' + cat.name + '"?')) return;
+    trackWrite(database.ref(DB_ROOT + '/categories/' + catId).remove())
+        .then(() => showToast('הקטגוריה נמחקה'))
+        .catch(() => {});
+}
+
+/* ---------- יומן פעילות ---------- */
+function renderLog() {
+    const body = document.getElementById('log-body');
+    const empty = document.getElementById('log-empty');
+    if (!body) return;
+    if (!logEntries.length) {
+        body.innerHTML = '';
+        if (empty) empty.style.display = 'block';
+        return;
+    }
+    if (empty) empty.style.display = 'none';
+    body.innerHTML = logEntries.map(entry => {
+        const deltaText = entry.delta > 0 ? '+' + entry.delta : String(entry.delta || 0);
+        const deltaClass = entry.delta > 0 ? 'delta-plus' : (entry.delta < 0 ? 'delta-minus' : '');
+        return '<tr>' +
+            '<td>' + formatDateTime(entry.timestamp) + '</td>' +
+            '<td>' + escapeHtml(entry.itemName || '') + '</td>' +
+            '<td>' + escapeHtml(entry.userName || '') + '</td>' +
+            '<td class="' + deltaClass + '">' + escapeHtml(deltaText) + '</td>' +
+            '<td>' + (entry.quantityAfter == null ? '' : entry.quantityAfter) + '</td>' +
+            '<td>' + escapeHtml(entry.note || '') + '</td>' +
+        '</tr>';
+    }).join('');
+}
+
+/* ---------- פאנל אדמין: ניהול משתמשים ---------- */
+function renderUsers() {
+    const body = document.getElementById('users-body');
+    const empty = document.getElementById('users-empty');
+    if (!body) return;
+    const entries = Object.entries(users).map(([uid, user]) => Object.assign({ uid }, user))
+        .sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'he'));
+    if (!entries.length) {
+        body.innerHTML = '';
+        if (empty) empty.style.display = 'block';
+        return;
+    }
+    if (empty) empty.style.display = 'none';
+    body.innerHTML = entries.map(user => {
+        const isSelf = currentUser && user.uid === currentUser.uid;
+        return '<tr>' +
+            '<td>' + escapeHtml(user.name || '') + '</td>' +
+            '<td>' + escapeHtml(user.email || '') + '</td>' +
+            '<td>' + (user.role === 'admin' ? 'מנהל' : 'משתמש') + '</td>' +
+            '<td>' + (user.active === false ? 'מושבת' : 'פעיל') + '</td>' +
+            '<td class="action-buttons">' +
+                '<button type="button" class="btn-edit" onclick="openUserModal(\'' + user.uid + '\')">עריכה</button>' +
+                (isSelf ? '' : '<button type="button" class="btn-delete" onclick="toggleUserActive(\'' + user.uid + '\', ' + (user.active === false) + ')">' + (user.active === false ? 'הפעלה' : 'השבתה') + '</button>') +
+            '</td>' +
+        '</tr>';
+    }).join('');
+}
+
+function openUserModal(uid) {
+    editingUserId = uid || null;
+    const user = uid ? users[uid] : null;
+    document.getElementById('user-modal-title').textContent = user ? 'עריכת משתמש' : 'משתמש חדש';
+    document.getElementById('user-name').value = user ? (user.name || '') : '';
+    document.getElementById('user-email').value = user ? (user.email || '') : '';
+    document.getElementById('user-email').disabled = !!user;
+    document.getElementById('user-password').value = '';
+    document.getElementById('user-password').required = !user;
+    document.getElementById('user-password-row').style.display = user ? 'none' : '';
+    document.getElementById('user-role').value = user ? (user.role || 'user') : 'user';
+    document.getElementById('user-active').checked = user ? user.active !== false : true;
+    document.getElementById('user-modal').classList.add('open');
+}
+
+function closeUserModal() {
+    document.getElementById('user-modal').classList.remove('open');
+    editingUserId = null;
+}
+
+/* יצירת משתמש חדש דרך מופע Firebase משני, כדי לא לנתק את המנהל המחובר */
+function saveUser(event) {
+    event.preventDefault();
+    const name = document.getElementById('user-name').value.trim();
+    const email = document.getElementById('user-email').value.trim();
+    const role = document.getElementById('user-role').value;
+    const active = document.getElementById('user-active').checked;
+    if (!name || !email) { showToast('מלאו שם ואימייל', true); return; }
+
+    if (editingUserId) {
+        trackWrite(database.ref(DB_ROOT + '/users/' + editingUserId).update({ name, role, active }))
+            .then(() => { showToast('המשתמש עודכן'); closeUserModal(); })
+            .catch(() => {});
+        return;
+    }
+    const password = document.getElementById('user-password').value;
+    if (!password || password.length < 6) { showToast('סיסמה של 6 תווים לפחות', true); return; }
+    if (!secondaryApp) secondaryApp = firebase.initializeApp(firebaseConfig, 'warehouse-secondary');
+    secondaryApp.auth().createUserWithEmailAndPassword(email, password)
+        .then(credential => secondaryApp.auth().signOut().then(() => credential))
+        .then(credential => {
+            const record = { name, email, role, active, createdAt: Date.now() };
+            return trackWrite(database.ref(DB_ROOT + '/users/' + credential.user.uid).set(record));
+        })
+        .then(() => { showToast('המשתמש נוצר'); closeUserModal(); })
+        .catch(error => {
+            let message = 'יצירת המשתמש נכשלה.';
+            if (error && error.code === 'auth/email-already-in-use') message = 'האימייל כבר רשום במערכת.';
+            else if (error && error.code === 'auth/invalid-email') message = 'כתובת האימייל לא תקינה.';
+            else if (error && error.code === 'auth/weak-password') message = 'הסיסמה חלשה מדי.';
+            else if (isPermissionError(error)) { handleDbError(error, 'create user'); return; }
+            showToast(message, true);
+        });
+}
+
+function toggleUserActive(uid, activate) {
+    const user = users[uid];
+    if (!user) return;
+    trackWrite(database.ref(DB_ROOT + '/users/' + uid).update({ active: activate }))
+        .then(() => showToast(activate ? 'המשתמש הופעל' : 'המשתמש הושבת'))
+        .catch(() => {});
+}
+
+/* ---------- ייצוא וייבוא לאקסל (SheetJS, כמו בפלוגה ב') ---------- */
+function loadSheetJs() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+        const script = document.createElement('script');
+        script.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js';
+        script.onload = resolve;
+        script.onerror = () => reject(new Error('SheetJS failed to load'));
+        document.head.appendChild(script);
+    });
+}
+
+function exportToExcel() {
+    const rows = getFilteredItems().map(item => ({
+        'שם פריט': item.name || '',
+        'קטגוריה': item.category || '',
+        'כמות': item.quantity || 0,
+        'כמות מינימום': item.minQuantity || 0,
+        'מיקום': item.location || '',
+        'סטטוס': statusLabel(item)
+    }));
+    if (!rows.length) { showToast('אין פריטים לייצוא', true); return; }
+    loadSheetJs()
+        .then(() => {
+            const worksheet = XLSX.utils.json_to_sheet(rows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, 'מחסן');
+            const today = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const fileName = 'מחסן-' + today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate()) + '.xlsx';
+            XLSX.writeFile(workbook, fileName);
+            showToast('הקובץ יוצא');
+        })
+        .catch(() => showToast('טעינת ספריית האקסל נכשלה. בדקו את החיבור.', true));
+}
+
+function handleImportFile(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = '';
+    if (!file) return;
+    loadSheetJs()
+        .then(async () => {
+            const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
+            let rows = [];
+            for (const sheetName of workbook.SheetNames) {
+                const sheetRows = XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], { defval: '' });
+                if (sheetRows.length) { rows = sheetRows; break; }
+            }
+            if (!rows.length) { showToast('לא נמצאו שורות בקובץ', true); return; }
+            importRows(rows);
+        })
+        .catch(() => showToast('לא ניתן לקרוא את הקובץ', true));
+}
+
+function importRows(rows) {
+    const pick = (row, keys) => {
+        for (const key of keys) {
+            if (row[key] !== undefined && row[key] !== '') return row[key];
+        }
+        return '';
+    };
+    let added = 0, updated = 0;
+    const categoryNames = new Set(Object.values(categories).map(cat => cat.name));
+    const newCategories = [];
+    const byName = {};
+    Object.entries(items).forEach(([id, item]) => { byName[String(item.name || '').trim().toLowerCase()] = id; });
+    const updates = {};
+    const creates = [];
+
+    rows.forEach(row => {
+        const name = String(pick(row, ['שם פריט', 'שם', 'name']) || '').trim();
+        if (!name) return;
+        const category = String(pick(row, ['קטגוריה', 'category']) || 'כללי').trim() || 'כללי';
+        const quantity = Math.max(0, parseInt(pick(row, ['כמות', 'quantity']), 10) || 0);
+        const minQuantity = Math.max(0, parseInt(pick(row, ['כמות מינימום', 'מינימום', 'minQuantity']), 10) || 0);
+        const location = String(pick(row, ['מיקום', 'location']) || '').trim();
+        if (!categoryNames.has(category)) { categoryNames.add(category); newCategories.push(category); }
+        const existingId = byName[name.toLowerCase()];
+        const record = { name, category, quantity, minQuantity, location, updatedAt: Date.now() };
+        if (existingId) {
+            updates[DB_ROOT + '/items/' + existingId] = Object.assign({}, items[existingId], record);
+            updated++;
+        } else {
+            creates.push(Object.assign({ createdAt: Date.now(), photo: '' }, record));
+            added++;
+        }
+    });
+
+    const promises = [];
+    newCategories.forEach(name => promises.push(database.ref(DB_ROOT + '/categories').push({ name })));
+    if (Object.keys(updates).length) promises.push(database.ref().update(updates));
+    creates.forEach(record => promises.push(database.ref(DB_ROOT + '/items').push(record)));
+    Promise.all(promises.map(p => trackWrite(p).catch(() => {})))
+        .then(() => showToast('הייבוא הושלם: ' + added + ' פריטים חדשים, ' + updated + ' עודכנו'));
+}
+
+/* ---------- חיפוש וסינון ---------- */
+function applyItemFilters() {
+    itemFilter.text = document.getElementById('search-items').value;
+    itemFilter.category = document.getElementById('filter-category').value;
+    itemFilter.sort = document.getElementById('sort-items').value;
+    renderItems();
+}
+
+function clearItemFilters() {
+    itemFilter = { text: '', category: '', sort: 'name', stock: '' };
+    document.getElementById('search-items').value = '';
+    document.getElementById('filter-category').value = '';
+    document.getElementById('sort-items').value = 'name';
+    renderItems();
+}
+
+/* ---------- אתחול ---------- */
+document.addEventListener('DOMContentLoaded', () => {
+    renderSyncIndicator();
+    initFirebase();
+    if ('serviceWorker' in navigator && location.protocol === 'https:') {
+        navigator.serviceWorker.register('sw.js').catch(error => console.error('Service worker registration failed:', error));
+    }
+});
+
+    </script>
+</body>
+
+</html>
