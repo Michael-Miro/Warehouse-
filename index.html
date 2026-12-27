@@ -4296,6 +4296,7 @@
         .category-link, .history-button { background: none; border: none; color: var(--brand-blue); font: inherit; cursor: pointer; text-decoration: underline; padding: 8px 0; }
         .history-button { font-size: 14px; }
         .qty-custom { flex-wrap: wrap; }
+        .qty-apply { white-space: nowrap; }
         .qty-custom select {
             flex: 1 1 100%; min-height: 40px; padding: 6px 10px; border-radius: 8px;
             border: 1px solid var(--border-soft); background: var(--surface-muted); color: var(--ink); font: inherit; font-size: 14px;
@@ -4949,7 +4950,9 @@ const ITEM_PHOTO_MAX_CHARS = 200000;      // תקרת גודל לתמונה כ-b
 const LOG_LIMIT = 200;                    // כמה רשומות יומן מוצגות
 const LOG_LOAD_LIMIT = 1000;              // כמה רשומות אחרונות נטענות לחיפוש ולייצוא
 const NEW_CATEGORY_OPTION = '__new__';
-const CHANGE_REASONS = ['ניפוק', 'קבלה', 'החזרה', 'תקול', 'אבד', 'ספירת מלאי'];
+// הסיבה קובעת מה עושה המספר שהוקלד: מוריד, מוסיף, או קובע את הכמות במדף
+const CHANGE_REASONS = { 'ניפוק': 'subtract', 'קבלה': 'add', 'החזרה': 'add', 'תקול': 'subtract', 'אבד': 'subtract', 'ספירת מלאי': 'set' };
+const REASON_EFFECT_LABELS = { subtract: 'מוריד', add: 'מוסיף', set: 'קובע כמות' };
 const DEFAULT_CATEGORIES = ['כללי', 'ציוד', 'מזון', 'ביגוד', 'חלפים', 'כלים'];
 
 const firebaseConfig = {
@@ -5543,10 +5546,10 @@ function buildItemCardHtml(item) {
                 '</div>' +
                 quantityPart +
                 '<div class="qty-custom">' +
-                    '<input type="number" inputmode="numeric" placeholder="כמות" id="qty-custom-' + item.id + '" aria-label="כמות מותאמת">' +
-                    '<button type="button" class="qty-apply" onclick="applyCustomDelta(\'' + item.id + '\')">עדכן</button>' + placeSelect +
-                    '<select id="qty-reason-' + item.id + '" aria-label="סיבת השינוי"><option value="">סיבה (לא חובה)</option>' +
-                        CHANGE_REASONS.map(reason => '<option>' + escapeHtml(reason) + '</option>').join('') + '</select>' +
+                    '<input type="number" inputmode="numeric" placeholder="כמות" id="qty-custom-' + item.id + '" aria-label="כמות מותאמת" oninput="renderCustomChangeButton(\'' + item.id + '\')">' +
+                    '<button type="button" class="qty-apply" id="qty-apply-' + item.id + '" onclick="applyCustomDelta(\'' + item.id + '\')">עדכן</button>' + placeSelect +
+                    '<select id="qty-reason-' + item.id + '" aria-label="סיבת השינוי" onchange="renderCustomChangeButton(\'' + item.id + '\')"><option value="">סיבה (לא חובה)</option>' +
+                        Object.keys(CHANGE_REASONS).map(reason => '<option value="' + escapeHtml(reason) + '">' + escapeHtml(reason) + ' - ' + REASON_EFFECT_LABELS[CHANGE_REASONS[reason]] + '</option>').join('') + '</select>' +
                 '</div>' +
                 '<div class="item-actions">' + adminButtons +
                     '<button type="button" class="photo-button" onclick="pickCardPhoto(\'' + item.id + '\')"><svg class="icon" aria-hidden="true"><use href="#icon-camera" /></svg><span>' +
@@ -5643,17 +5646,44 @@ function runQuantityTransaction(itemId, itemName, computeQuantity, note) {
     });
 }
 
+/* מה יקרה בלחיצה על הכפתור, לפי המספר והסיבה. מחזיר null כשאין מספר תקין. */
+function readCustomChange(itemId) {
+    const typedNumber = parseInt(document.getElementById('qty-custom-' + itemId).value, 10);
+    const reason = document.getElementById('qty-reason-' + itemId).value;
+    if (Number.isNaN(typedNumber)) return null;
+    const effect = CHANGE_REASONS[reason] || (typedNumber < 0 ? 'subtract' : 'add');
+    if (effect === 'set' ? typedNumber < 0 : typedNumber === 0) return null;
+    return { reason, effect, amount: Math.abs(typedNumber) };
+}
+
+function renderCustomChangeButton(itemId) {
+    const change = readCustomChange(itemId);
+    const verbs = { subtract: 'הורד ', add: 'הוסף ', set: 'קבע ל-' };
+    document.getElementById('qty-apply-' + itemId).textContent = change ? verbs[change.effect] + change.amount : 'עדכן';
+}
+
 function applyCustomDelta(itemId) {
-    const input = document.getElementById('qty-custom-' + itemId);
-    if (!input) return;
-    const delta = parseInt(input.value, 10);
-    if (!delta) { showToast('הכניסו כמות שונה מאפס', true); return; }
-    const reasonSelect = document.getElementById('qty-reason-' + itemId);
-    const reason = reasonSelect.value;
+    const change = readCustomChange(itemId);
+    if (!change) {
+        const isCount = CHANGE_REASONS[document.getElementById('qty-reason-' + itemId).value] === 'set';
+        showToast(isCount ? 'הכניסו את הכמות שנספרה' : 'הכניסו כמות שונה מאפס', true);
+        return;
+    }
     const placeSelect = document.getElementById('qty-place-' + itemId);
-    input.value = '';
-    reasonSelect.value = '';
-    changeQuantity(placeSelect ? placeSelect.value : itemId, delta, reason);
+    const recordId = placeSelect ? placeSelect.value : itemId;
+    const record = items[recordId];
+    if (!record || !currentUser) return;
+    document.getElementById('qty-custom-' + itemId).value = '';
+    document.getElementById('qty-reason-' + itemId).value = '';
+    renderCustomChangeButton(itemId);
+    if (change.effect !== 'set') {
+        changeQuantity(recordId, change.effect === 'subtract' ? -change.amount : change.amount, change.reason);
+        return;
+    }
+    const alreadyMatches = (record.quantity || 0) === change.amount;
+    runQuantityTransaction(recordId, record.name, () => change.amount, noteWithPlace(recordId, change.reason))
+        .then(() => { if (alreadyMatches) showToast('הספירה תואמת לרשום, אין שינוי'); })
+        .catch(() => {});
 }
 
 /* מוסיף רשומת יומן לאוסף עדכונים, כך שהיומן והשינוי עצמו נשמרים יחד */
