@@ -4297,6 +4297,7 @@
         .history-button { font-size: 14px; }
         .qty-custom { flex-wrap: wrap; }
         .qty-apply { white-space: nowrap; }
+        .qty-apply.qty-subtract { background: var(--surface-muted); color: var(--ink); border: 1px solid var(--border-soft); }
         .qty-custom select {
             flex: 1 1 100%; min-height: 40px; padding: 6px 10px; border-radius: 8px;
             border: 1px solid var(--border-soft); background: var(--surface-muted); color: var(--ink); font: inherit; font-size: 14px;
@@ -4752,7 +4753,7 @@
             <!-- Activity Log Tab -->
             <div id="tab-log" class="tab-content">
                 <div class="find-bar">
-                    <input type="search" id="search-log" class="search-box" placeholder="חיפוש: פריט, משתמש או סיבה" aria-label="חיפוש ביומן" oninput="applyLogFilters()">
+                    <input type="search" id="search-log" class="search-box" placeholder="חיפוש: פריט, משתמש או הערה" aria-label="חיפוש ביומן" oninput="applyLogFilters()">
                     <select id="filter-log-type" class="search-box" aria-label="סינון לפי סוג שינוי" onchange="applyLogFilters()">
                         <option value="">כל השינויים</option>
                         <option value="plus">הוספות</option>
@@ -4767,7 +4768,7 @@
                 <div class="table-scroll">
                     <table class="plain-table">
                         <thead>
-                            <tr><th>תאריך</th><th>פריט</th><th>משתמש</th><th>שינוי</th><th>כמות אחרי</th><th>סיבה / הערה</th></tr>
+                            <tr><th>תאריך</th><th>פריט</th><th>משתמש</th><th>שינוי</th><th>כמות אחרי</th><th>הערה</th></tr>
                         </thead>
                         <tbody id="log-body"></tbody>
                     </table>
@@ -4958,9 +4959,6 @@ const ITEM_PHOTO_MAX_CHARS = 200000;      // תקרת גודל לתמונה כ-b
 const LOG_LIMIT = 200;                    // כמה רשומות יומן מוצגות
 const LOG_LOAD_LIMIT = 1000;              // כמה רשומות אחרונות נטענות לחיפוש ולייצוא
 const NEW_CATEGORY_OPTION = '__new__';
-// הסיבה קובעת מה עושה המספר שהוקלד: מוריד, מוסיף, או קובע את הכמות במדף
-const CHANGE_REASONS = { 'ניפוק': 'subtract', 'קבלה': 'add', 'החזרה': 'add', 'תקול': 'subtract', 'אבד': 'subtract', 'ספירת מלאי': 'set' };
-const REASON_EFFECT_LABELS = { subtract: 'מוריד', add: 'מוסיף', set: 'קובע כמות' };
 const DEFAULT_CATEGORIES = ['כללי', 'ציוד', 'מזון', 'ביגוד', 'חלפים', 'כלים'];
 
 const firebaseConfig = {
@@ -5602,10 +5600,9 @@ function buildItemCardHtml(item) {
                 '</div>' +
                 quantityPart +
                 '<div class="qty-custom">' +
-                    '<input type="number" inputmode="numeric" placeholder="כמות" id="qty-custom-' + item.id + '" aria-label="כמות מותאמת" oninput="renderCustomChangeButton(\'' + item.id + '\')">' +
-                    '<button type="button" class="qty-apply" id="qty-apply-' + item.id + '" onclick="applyCustomDelta(\'' + item.id + '\')">עדכן</button>' + placeSelect +
-                    '<select id="qty-reason-' + item.id + '" aria-label="סיבת השינוי" onchange="renderCustomChangeButton(\'' + item.id + '\')"><option value="">סיבה (לא חובה)</option>' +
-                        Object.keys(CHANGE_REASONS).map(reason => '<option value="' + escapeHtml(reason) + '">' + escapeHtml(reason) + ' - ' + REASON_EFFECT_LABELS[CHANGE_REASONS[reason]] + '</option>').join('') + '</select>' +
+                    '<input type="number" inputmode="numeric" min="1" placeholder="כמות" id="qty-custom-' + item.id + '" aria-label="כמות להוספה או להורדה">' +
+                    '<button type="button" class="qty-apply qty-subtract" onclick="applyCustomDelta(\'' + item.id + '\', -1)">הורד</button>' +
+                    '<button type="button" class="qty-apply qty-add" onclick="applyCustomDelta(\'' + item.id + '\', 1)">הוסף</button>' + placeSelect +
                 '</div>' +
                 '<div class="item-actions">' + adminButtons +
                     '<button type="button" class="photo-button" onclick="pickCardPhoto(\'' + item.id + '\')"><svg class="icon" aria-hidden="true"><use href="#icon-camera" /></svg><span>' +
@@ -5666,14 +5663,14 @@ function patchItemCard(card, freshCard) {
 }
 
 /* ---------- שינוי כמויות (כל משתמש) ---------- */
-function changeQuantity(itemId, delta, reason) {
+function changeQuantity(itemId, delta) {
     const item = items[itemId];
     if (!item || !currentUser) return;
     if ((item.quantity || 0) + delta < 0) {
         showToast('לא ניתן להוריד מתחת לאפס', true);
         return;
     }
-    runQuantityTransaction(itemId, item.name, current => current + delta, noteWithPlace(itemId, reason)).catch(() => {});
+    runQuantityTransaction(itemId, item.name, current => current + delta, noteWithPlace(itemId, '')).catch(() => {});
 }
 
 /* משנה כמות מול הערך העדכני בשרת, ורושם ביומן את ההפרש שבוצע בפועל.
@@ -5704,44 +5701,14 @@ function runQuantityTransaction(itemId, itemName, computeQuantity, note) {
     });
 }
 
-/* מה יקרה בלחיצה על הכפתור, לפי המספר והסיבה. מחזיר null כשאין מספר תקין. */
-function readCustomChange(itemId) {
-    const typedNumber = parseInt(document.getElementById('qty-custom-' + itemId).value, 10);
-    const reason = document.getElementById('qty-reason-' + itemId).value;
-    if (Number.isNaN(typedNumber)) return null;
-    const effect = CHANGE_REASONS[reason] || (typedNumber < 0 ? 'subtract' : 'add');
-    if (effect === 'set' ? typedNumber < 0 : typedNumber === 0) return null;
-    return { reason, effect, amount: Math.abs(typedNumber) };
-}
-
-function renderCustomChangeButton(itemId) {
-    const change = readCustomChange(itemId);
-    const verbs = { subtract: 'הורד ', add: 'הוסף ', set: 'קבע ל-' };
-    document.getElementById('qty-apply-' + itemId).textContent = change ? verbs[change.effect] + change.amount : 'עדכן';
-}
-
-function applyCustomDelta(itemId) {
-    const change = readCustomChange(itemId);
-    if (!change) {
-        const isCount = CHANGE_REASONS[document.getElementById('qty-reason-' + itemId).value] === 'set';
-        showToast(isCount ? 'הכניסו את הכמות שנספרה' : 'הכניסו כמות שונה מאפס', true);
-        return;
-    }
+/* direction: 1 מוסיף את המספר שהוקלד, -1 מוריד אותו */
+function applyCustomDelta(itemId, direction) {
+    const input = document.getElementById('qty-custom-' + itemId);
+    const amount = parseInt(input.value, 10);
+    if (!(amount > 0)) { showToast('הכניסו מספר גדול מאפס, ואז הוסף או הורד', true); return; }
     const placeSelect = document.getElementById('qty-place-' + itemId);
-    const recordId = placeSelect ? placeSelect.value : itemId;
-    const record = items[recordId];
-    if (!record || !currentUser) return;
-    document.getElementById('qty-custom-' + itemId).value = '';
-    document.getElementById('qty-reason-' + itemId).value = '';
-    renderCustomChangeButton(itemId);
-    if (change.effect !== 'set') {
-        changeQuantity(recordId, change.effect === 'subtract' ? -change.amount : change.amount, change.reason);
-        return;
-    }
-    const alreadyMatches = (record.quantity || 0) === change.amount;
-    runQuantityTransaction(recordId, record.name, () => change.amount, noteWithPlace(recordId, change.reason))
-        .then(() => { if (alreadyMatches) showToast('הספירה תואמת לרשום, אין שינוי'); })
-        .catch(() => {});
+    input.value = '';
+    changeQuantity(placeSelect ? placeSelect.value : itemId, direction * amount);
 }
 
 /* מוסיף רשומת יומן לאוסף עדכונים, כך שהיומן והשינוי עצמו נשמרים יחד */
@@ -6305,7 +6272,7 @@ function renderLog() {
             '<td data-label="משתמש">' + escapeHtml(entry.userName || '') + '</td>' +
             '<td data-label="שינוי" class="' + deltaClass + '">' + escapeHtml(deltaText) + '</td>' +
             '<td data-label="כמות אחרי">' + escapeHtml(entry.quantityAfter) + '</td>' +
-            '<td data-label="סיבה / הערה">' + escapeHtml(entry.note || '') + '</td>' +
+            '<td data-label="הערה">' + escapeHtml(entry.note || '') + '</td>' +
         '</tr>';
     }).join('');
 }
@@ -6434,7 +6401,7 @@ function exportLogToExcel() {
         'משתמש': entry.userName || '',
         'שינוי': entry.delta || 0,
         'כמות אחרי': entry.quantityAfter == null ? '' : entry.quantityAfter,
-        'סיבה / הערה': entry.note || ''
+        'הערה': entry.note || ''
     })), 'יומן');
 }
 
