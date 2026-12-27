@@ -4279,6 +4279,50 @@
         /* ===== מחסן: תוספות על העיצוב של פלוגה ב' ===== */
 
         .modal.open { display: flex; }
+        .plain-table { width: 100%; border-collapse: collapse; background: var(--surface, #fff); color: var(--ink); }
+        .plain-table th, .plain-table td { padding: 12px 16px; text-align: start; border-bottom: 1px solid var(--border-soft); font-size: 15px; }
+        .plain-table th { color: var(--ink-muted); font-size: 13px; font-weight: 600; background: var(--surface-muted); }
+        .find-bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+        .find-bar input[type="search"] { flex: 1 1 220px; min-width: 0; }
+        .find-bar select { flex: 0 1 auto; width: auto; }
+        .category-chips { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; }
+        .category-chip {
+            flex: 0 0 auto; min-height: 40px; padding: 6px 14px; border-radius: 20px;
+            border: 1px solid var(--border-soft); background: var(--surface-muted); color: var(--ink);
+            font: inherit; font-size: 14px; cursor: pointer;
+        }
+        .category-chip[aria-pressed="true"] { background: var(--brand-blue-deep); border-color: var(--brand-blue-deep); color: #fff; font-weight: 600; }
+        .result-line { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-bottom: 8px; color: var(--ink-muted); font-size: 14px; }
+        .category-link, .history-button { background: none; border: none; color: var(--brand-blue); font: inherit; cursor: pointer; text-decoration: underline; padding: 8px 0; }
+        .history-button { font-size: 14px; }
+        .qty-custom { flex-wrap: wrap; }
+        .qty-custom select {
+            flex: 1 1 100%; min-height: 40px; padding: 6px 10px; border-radius: 8px;
+            border: 1px solid var(--border-soft); background: var(--surface-muted); color: var(--ink); font: inherit; font-size: 14px;
+        }
+        #item-new-category { margin-top: 8px; }
+        #import-dialog .form-footer, #shortage-dialog .form-footer { margin-top: 16px; }
+        .shortage-text { white-space: pre-wrap; font: inherit; max-height: 50vh; overflow-y: auto; margin: 12px 0; color: var(--ink); }
+        @media (max-width: 768px) {
+            /* הכללים שהועתקו מפלוגה ב' מסתירים את הלשוניות בטלפון, כי שם יש סרגל תחתון */
+            .tabs { display: flex; }
+            .actions-button-group { flex-wrap: wrap; }
+            .plain-table, .plain-table tbody { display: block; }
+            .plain-table thead { display: none; }
+            .plain-table tr { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 12px 14px; border-bottom: 1px solid var(--border-soft); }
+            .plain-table td { padding: 0; border: none; overflow-wrap: anywhere; }
+            .plain-table td:empty { display: none; }
+            .plain-table td[data-label]::before { content: attr(data-label); display: block; color: var(--ink-muted); font-size: 12px; font-weight: 400; }
+            .plain-table td.action-buttons { display: flex; gap: 8px; grid-column: 1 / -1; }
+            .plain-table td.action-buttons button { flex: 1; min-height: 44px; }
+            .find-bar select { flex: 1 1 140px; }
+            .stats-bar .stat-card h3 { white-space: normal; overflow: visible; text-overflow: clip; }
+        }
+        .import-summary { font-weight: 600; margin: 12px 0; }
+        .import-details { max-height: 45vh; overflow-y: auto; }
+        .import-details h3 { font-size: 14px; margin: 12px 0 4px; }
+        .import-details ul { margin: 0; padding-inline-start: 20px; }
+        #item-submit:disabled, #import-confirm:disabled { opacity: 0.55; cursor: default; }
         .dialog-modal.open { display: flex; }
 
         /* לוגו מחסן: אייקון בתוך עיגול עם טבעת זהב, כמו הלוגו בפלוגה ב' */
@@ -4594,7 +4638,7 @@
         </header>
 
         <!-- Offline notice: sticks to the top while offline -->
-        <div class="offline-banner" id="offline-banner" role="status">אין חיבור. השינויים נשמרים בטלפון ויישלחו כשהחיבור יחזור.</div>
+        <div class="offline-banner" id="offline-banner" role="status">אין חיבור. אל תסגרו את האפליקציה - השינויים יישלחו כשהחיבור יחזור, וסגירה תמחק אותם.</div>
 
         <nav class="tabs" aria-label="מקטעים">
             <button type="button" class="tab-button active" data-tab="items" onclick="setTab('items')" aria-current="page"><svg class="icon"><use href="#icon-list" /></svg><span>פריטים</span></button>
@@ -4611,19 +4655,19 @@
             <!-- Items Tab -->
             <div id="tab-items" class="tab-content" style="display:block">
                 <div class="stats-bar" id="items-stats-bar">
-                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('')">
+                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('')" onkeydown="activateOnKey(event)">
                         <h3>סה"כ פריטים</h3>
                         <div class="number" id="stat-total-items">0</div>
                     </div>
-                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('')">
+                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('')" onkeydown="activateOnKey(event)">
                         <h3>סה"כ יחידות</h3>
                         <div class="number" id="stat-total-units">0</div>
                     </div>
-                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('low')">
+                    <div class="stat-card" data-stock="low" role="button" tabindex="0" onclick="filterByStatCard('low')" onkeydown="activateOnKey(event)">
                         <h3>מלאי נמוך</h3>
                         <div class="number" id="stat-low">0</div>
                     </div>
-                    <div class="stat-card" role="button" tabindex="0" onclick="filterByStatCard('out')">
+                    <div class="stat-card" data-stock="out" role="button" tabindex="0" onclick="filterByStatCard('out')" onkeydown="activateOnKey(event)">
                         <h3>אזל מהמלאי</h3>
                         <div class="number" id="stat-out">0</div>
                     </div>
@@ -4633,35 +4677,49 @@
                     <div class="actions-button-group">
                         <button type="button" class="add-button" onclick="openItemModal()"><svg class="icon"><use href="#icon-plus" /></svg><span>הוסף פריט</span></button>
                         <button type="button" class="import-button" title="ייצוא הפריטים המוצגים לאקסל" onclick="exportToExcel()"><svg class="icon"><use href="#icon-download" /></svg><span>ייצוא לאקסל</span></button>
-                        <label class="import-button" title="ייבוא פריטים מקובץ אקסל"><svg class="icon"><use href="#icon-upload" /></svg><span>ייבוא מאקסל</span><input type="file" accept=".xlsx,.xls,.csv" hidden onchange="handleImportFile(event)"></label>
-                    </div>
-                    <div class="filter-controls">
-                        <div class="filter-panel">
-                            <input type="search" id="search-items" class="search-box" placeholder="חיפוש פריט או מיקום" aria-label="חיפוש פריטים" oninput="applyItemFilters()">
-                            <select id="filter-category" aria-label="סינון לפי קטגוריה" class="search-box" onchange="applyItemFilters()">
-                                <option value="">כל הקטגוריות</option>
-                            </select>
-                            <select id="sort-items" aria-label="מיון פריטים" class="search-box sort-select" onchange="applyItemFilters()">
-                                <option value="name">מיון: שם</option>
-                                <option value="qty-asc">מיון: כמות עולה</option>
-                                <option value="qty-desc">מיון: כמות יורדת</option>
-                                <option value="category">מיון: קטגוריה</option>
-                            </select>
-                            <button type="button" class="clear-filters-link" onclick="clearItemFilters()">נקה סינון</button>
-                        </div>
+                        <button type="button" class="import-button" title="כל הפריטים שאזלו או מתחת למינימום" onclick="openShortageList()"><svg class="icon"><use href="#icon-share" /></svg><span>רשימת חוסרים</span></button>
+                        <label class="import-button" id="import-control" style="display:none" title="ייבוא פריטים מקובץ אקסל"><svg class="icon"><use href="#icon-upload" /></svg><span>ייבוא מאקסל</span><input type="file" accept=".xlsx,.xls,.csv" hidden onchange="handleImportFile(event)"></label>
                     </div>
                 </div>
-
+                <div class="find-bar">
+                    <input type="search" id="search-items" class="search-box" placeholder="חיפוש: שם, קטגוריה או מיקום" aria-label="חיפוש פריטים" oninput="applyItemFilters()">
+                    <select id="sort-items" aria-label="מיון פריטים" class="search-box" onchange="applyItemFilters()">
+                        <option value="name">מיון: שם</option>
+                        <option value="qty-asc">מיון: כמות עולה</option>
+                        <option value="qty-desc">מיון: כמות יורדת</option>
+                        <option value="category">מיון: קטגוריה</option>
+                        <option value="location">מיון: מיקום</option>
+                        <option value="updated">מיון: עודכן לאחרונה</option>
+                    </select>
+                </div>
+                <div id="category-chips" class="category-chips" role="group" aria-label="סינון לפי קטגוריה"></div>
+                <div class="result-line">
+                    <span id="items-result-count" role="status"></span>
+                    <button type="button" class="clear-filters-link" id="clear-filters" onclick="clearItemFilters()" style="display:none">נקה סינון</button>
+                </div>
                 <div id="items-grid" class="items-grid"></div>
                 <p id="items-empty" class="empty-state" style="display:none">אין פריטים במחסן עדיין. הוסיפו את הפריט הראשון.</p>
             </div>
 
             <!-- Activity Log Tab -->
             <div id="tab-log" class="tab-content">
+                <div class="find-bar">
+                    <input type="search" id="search-log" class="search-box" placeholder="חיפוש: פריט, משתמש או סיבה" aria-label="חיפוש ביומן" oninput="applyLogFilters()">
+                    <select id="filter-log-type" class="search-box" aria-label="סינון לפי סוג שינוי" onchange="applyLogFilters()">
+                        <option value="">כל השינויים</option>
+                        <option value="plus">הוספות</option>
+                        <option value="minus">הורדות</option>
+                    </select>
+                    <button type="button" class="import-button" onclick="exportLogToExcel()"><svg class="icon"><use href="#icon-download" /></svg><span>ייצוא לאקסל</span></button>
+                </div>
+                <div class="result-line">
+                    <span id="log-result-count" role="status"></span>
+                    <button type="button" class="clear-filters-link" id="clear-log-filters" onclick="clearLogFilters()" style="display:none">נקה סינון</button>
+                </div>
                 <div class="table-scroll">
-                    <table class="data-table">
+                    <table class="plain-table">
                         <thead>
-                            <tr><th>תאריך</th><th>פריט</th><th>משתמש</th><th>שינוי</th><th>כמות אחרי</th><th>הערה</th></tr>
+                            <tr><th>תאריך</th><th>פריט</th><th>משתמש</th><th>שינוי</th><th>כמות אחרי</th><th>סיבה / הערה</th></tr>
                         </thead>
                         <tbody id="log-body"></tbody>
                     </table>
@@ -4688,7 +4746,7 @@
                     </div>
                 </div>
                 <div class="table-scroll">
-                    <table class="data-table">
+                    <table class="plain-table">
                         <thead>
                             <tr><th>שם</th><th>אימייל</th><th>תפקיד</th><th>סטטוס</th><th>פעולות</th></tr>
                         </thead>
@@ -4714,7 +4772,8 @@
                 </div>
                 <div class="form-group">
                     <label for="item-category">קטגוריה</label>
-                    <select id="item-category"></select>
+                    <select id="item-category" onchange="toggleNewCategoryField()"></select>
+                    <input type="text" id="item-new-category" placeholder="שם הקטגוריה החדשה" aria-label="שם הקטגוריה החדשה" style="display:none">
                 </div>
                 <div class="form-group">
                     <label for="item-quantity">כמות</label>
@@ -4738,7 +4797,7 @@
                     </div>
                 </div>
                 <div class="form-footer">
-                    <button type="submit" class="submit-button">שמירה</button>
+                    <button type="submit" class="submit-button" id="item-submit">שמירה</button>
                     <button type="button" class="dialog-cancel-btn" onclick="closeItemModal()">ביטול</button>
                 </div>
             </form>
@@ -4794,6 +4853,37 @@
         </div>
     </div>
 
+    <!-- Import preview: nothing is saved until it is confirmed -->
+    <div id="import-dialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="import-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="import-title">ייבוא מאקסל</h2>
+                <button type="button" class="close-button" onclick="closeImportPreview()" aria-label="סגור">×</button>
+            </div>
+            <p id="import-summary" class="import-summary"></p>
+            <div id="import-details" class="import-details"></div>
+            <div class="form-footer">
+                <button type="button" class="submit-button" id="import-confirm" onclick="confirmImport()">אישור ושמירה</button>
+                <button type="button" class="dialog-cancel-btn" onclick="closeImportPreview()">ביטול</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shortage list: everything out of stock or at/below minimum -->
+    <div id="shortage-dialog" class="modal" role="dialog" aria-modal="true" aria-labelledby="shortage-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="shortage-title">רשימת חוסרים</h2>
+                <button type="button" class="close-button" onclick="closeShortageList()" aria-label="סגור">×</button>
+            </div>
+            <pre id="shortage-text" class="shortage-text"></pre>
+            <div class="form-footer">
+                <button type="button" class="submit-button" onclick="shareShortageList()">שיתוף / העתקה</button>
+                <button type="button" class="dialog-cancel-btn" onclick="closeShortageList()">סגירה</button>
+            </div>
+        </div>
+    </div>
+
     <div id="copy-toast" class="copy-toast" role="status"></div>
 
     <script>
@@ -4810,6 +4900,9 @@ const ADMIN_EMAIL = 'admin@fleet.com';    // החשבון הראשון - מנה�
 const ITEM_PHOTO_MAX_SIDE = 800;          // תמונת פריט מוקטנת ל-800 פיקסלים לכל היותר
 const ITEM_PHOTO_MAX_CHARS = 200000;      // תקרת גודל לתמונה כ-base64
 const LOG_LIMIT = 200;                    // כמה רשומות יומן מוצגות
+const LOG_LOAD_LIMIT = 1000;              // כמה רשומות אחרונות נטענות לחיפוש ולייצוא
+const NEW_CATEGORY_OPTION = '__new__';
+const CHANGE_REASONS = ['ניפוק', 'קבלה', 'החזרה', 'תקול', 'אבד', 'ספירת מלאי'];
 const DEFAULT_CATEGORIES = ['כללי', 'ציוד', 'מזון', 'ביגוד', 'חלפים', 'כלים'];
 
 const firebaseConfig = {
@@ -4833,9 +4926,14 @@ let users = {};                           // uid -> user record
 let logEntries = [];                      // [{...log}]
 let activeTab = 'items';
 let itemFilter = { text: '', category: '', sort: 'name', stock: '' };
+let logFilter = { text: '', type: '', itemId: '', itemName: '' };
 let listenerRefs = [];
 let itemPhotoData = '';                   // תמונה זמנית בחלון הוספה/עריכה
 let editingItemId = null;
+let editingItemOriginal = null;           // ערכי הפריט ברגע פתיחת החלון, כדי לשמור רק מה ששונה
+let newItemKey = null;                    // מזהה קבוע לפריט חדש, כך ששמירה כפולה לא יוצרת כפילות
+let itemSaveInFlight = false;
+let pendingImportRows = null;
 let editingUserId = null;
 let syncState = { isConnected: false, hasConnectedOnce: false, pendingWrites: 0, lastWriteFailed: false };
 let toastHideTimer = null;
@@ -4913,7 +5011,7 @@ function renderSyncIndicator() {
     const isOffline = !syncState.isConnected && (syncState.hasConnectedOnce || !navigator.onLine);
     document.body.classList.toggle('is-offline', firebaseEnabled && isOffline);
     if (!firebaseEnabled || isOffline) {
-        state = 'offline'; label = 'אין חיבור'; hint = 'אין חיבור לשרת. שינויים יישמרו כשהחיבור יחזור.';
+        state = 'offline'; label = 'אין חיבור'; hint = 'אין חיבור לשרת. שינויים יישלחו כשהחיבור יחזור, כל עוד האפליקציה פתוחה.';
     } else if (!syncState.isConnected) {
         state = 'connecting'; label = 'מתחבר…'; hint = 'מתחבר לשרת';
     } else if (syncState.lastWriteFailed) {
@@ -4936,7 +5034,7 @@ function renderFreshnessLine(state) {
     const texts = {
         synced: 'הנתונים מעודכנים',
         saving: 'שומר שינויים…',
-        offline: 'אין חיבור - מוצגים הנתונים האחרונים שנשמרו',
+        offline: 'אין חיבור - מוצגים הנתונים האחרונים שהתקבלו',
         error: 'השינוי האחרון לא נשמר - בדקו את החיבור וההרשאות',
         connecting: 'מתחבר…'
     };
@@ -4949,6 +5047,7 @@ function watchConnectionState() {
     database.ref('.info/connected').on('value', snapshot => {
         syncState.isConnected = snapshot.val() === true;
         if (syncState.isConnected) syncState.hasConnectedOnce = true;
+        else if (itemSaveInFlight) finishItemSaveOffline();
         renderSyncIndicator();
     });
 }
@@ -5058,6 +5157,7 @@ function enterApp(user) {
         document.getElementById('user-chip-role').textContent = user.role === 'admin' ? 'מנהל' : 'משתמש';
     }
     document.getElementById('logout-btn').style.display = 'inline-flex';
+    document.getElementById('import-control').style.display = user.role === 'admin' ? '' : 'none';
     const adminTab = document.getElementById('tab-btn-users');
     if (adminTab) adminTab.style.display = user.role === 'admin' ? '' : 'none';
     setupListeners();
@@ -5074,16 +5174,40 @@ function stopListeners() {
 function setupListeners() {
     stopListeners();
     const listenTo = (childPath, onValue, onError) => {
-        const ref = database.ref(DB_ROOT + '/' + childPath);
+        let ref = database.ref(DB_ROOT + '/' + childPath);
+        if (childPath === 'log') ref = ref.limitToLast(LOG_LOAD_LIMIT);
         ref.on('value', onValue, error => { if (onError) onError(error); else handleDbError(error, childPath); });
         listenerRefs.push(ref);
     };
+
+    // השבתת המשתמש או שינוי תפקידו נכנסים לתוקף מיד, גם כשהאפליקציה כבר פתוחה
+    listenTo('users/' + currentUser.uid, snapshot => {
+        const record = snapshot.val();
+        if (!currentUser) return;
+        if (!record || record.active === false) {
+            handleLogout();
+            setLoginError(record ? 'החשבון מושבת. פנו למנהל המערכת.' : 'החשבון לא רשום במחסן. פנו למנהל המערכת שיוסיף אתכם.');
+            return;
+        }
+        const role = record.role || 'user';
+        const name = record.name || currentUser.email;
+        if (role !== currentUser.role || name !== currentUser.name) {
+            const updatedUser = Object.assign({}, currentUser, { role, name });
+            // מחוץ לקריאת המאזין, כי enterApp מחליף את כל המאזינים
+            setTimeout(() => {
+                if (!currentUser || currentUser.uid !== updatedUser.uid) return;
+                document.getElementById('db-error').style.display = 'none';
+                enterApp(updatedUser);
+            }, 0);
+        }
+    });
 
     listenTo('items', snapshot => {
         items = snapshot.val() || {};
         dataLoaded.items = true;
         renderItems();
         renderStats();
+        renderCategories();
     });
 
     listenTo('categories', snapshot => {
@@ -5099,8 +5223,7 @@ function setupListeners() {
         const data = snapshot.val() || {};
         logEntries = Object.entries(data)
             .map(([id, entry]) => Object.assign({ id }, entry))
-            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0))
-            .slice(0, LOG_LIMIT);
+            .sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
         dataLoaded.log = true;
         renderLog();
     }, error => handleDbError(error, 'log'));
@@ -5172,46 +5295,110 @@ function setText(id, value) {
 }
 
 function filterByStatCard(stock) {
-    itemFilter.stock = stock;
-    setTab('items');
+    itemFilter.stock = itemFilter.stock === stock ? '' : stock;
     renderItems();
 }
 
+function activateOnKey(event) {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    event.currentTarget.click();
+}
+
+/* חיפוש סלחני: מתעלם מגרשיים, מרכאות ומקפים, וכל מילה יכולה להופיע בכל שדה ובכל סדר */
+function normalizeSearchText(text) {
+    return String(text == null ? '' : text).toLowerCase().replace(/["'`\u05F3\u05F4\u2018\u2019\u201C\u201D]/g, '').replace(/[-\u05BE_/.,]+/g, ' ');
+}
+
+function matchesSearch(searchText, fields) {
+    const haystack = fields.map(normalizeSearchText).join(' ');
+    return normalizeSearchText(searchText).split(/\s+/).filter(Boolean).every(word => haystack.includes(word));
+}
+
+function itemCategory(item) {
+    return item.category || 'כללי';
+}
+
 function getFilteredItems() {
+    let list = getItemsBeforeCategoryFilter();
+    if (itemFilter.category) list = list.filter(item => itemCategory(item) === itemFilter.category);
+    const sort = itemFilter.sort;
+    const byName = (a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'he');
+    const comparators = {
+        'qty-asc': (a, b) => (a.quantity || 0) - (b.quantity || 0),
+        'qty-desc': (a, b) => (b.quantity || 0) - (a.quantity || 0),
+        category: (a, b) => itemCategory(a).localeCompare(itemCategory(b), 'he'),
+        location: (a, b) => (a.location ? 0 : 1) - (b.location ? 0 : 1) || String(a.location || '').localeCompare(String(b.location || ''), 'he', { numeric: true }),
+        updated: (a, b) => (b.updatedAt || 0) - (a.updatedAt || 0)
+    };
+    return list.sort((a, b) => (comparators[sort] ? comparators[sort](a, b) : 0) || byName(a, b));
+}
+
+/* הפריטים אחרי חיפוש וסינון מלאי - מהם נספרות גם הכמויות שעל כפתורי הקטגוריות */
+function getItemsBeforeCategoryFilter() {
     let list = Object.entries(items).map(([id, item]) => Object.assign({ id }, item));
-    if (itemFilter.text) {
-        const needle = itemFilter.text.trim().toLowerCase();
-        list = list.filter(item =>
-            (item.name || '').toLowerCase().includes(needle) ||
-            (item.location || '').toLowerCase().includes(needle));
-    }
-    if (itemFilter.category) {
-        list = list.filter(item => item.category === itemFilter.category);
-    }
+    if (itemFilter.text) list = list.filter(item => matchesSearch(itemFilter.text, [item.name, itemCategory(item), item.location]));
     if (itemFilter.stock === 'low') list = list.filter(item => itemStatus(item) === 'low');
     if (itemFilter.stock === 'out') list = list.filter(item => itemStatus(item) === 'out');
-    const sort = itemFilter.sort;
-    list.sort((a, b) => {
-        if (sort === 'qty-asc') return (a.quantity || 0) - (b.quantity || 0);
-        if (sort === 'qty-desc') return (b.quantity || 0) - (a.quantity || 0);
-        if (sort === 'category') return String(a.category || '').localeCompare(String(b.category || ''), 'he');
-        return String(a.name || '').localeCompare(String(b.name || ''), 'he');
-    });
     return list;
 }
 
+function renderItemFilters(shownCount) {
+    const candidates = getItemsBeforeCategoryFilter();
+    const names = new Set(Object.values(items).map(itemCategory));
+    if (itemFilter.category) names.add(itemFilter.category);
+    const buildChip = (category, label, count) =>
+        '<button type="button" class="category-chip" data-category="' + escapeHtml(category) + '" aria-pressed="' + (itemFilter.category === category) +
+        '" onclick="selectCategory(this.dataset.category)">' + escapeHtml(label) + ' (' + count + ')</button>';
+    const chips = document.getElementById('category-chips');
+    const chipsHtml = names.size
+        ? buildChip('', 'הכול', candidates.length) + Array.from(names).sort((a, b) => a.localeCompare(b, 'he'))
+            .map(name => buildChip(name, name, candidates.filter(item => itemCategory(item) === name).length)).join('')
+        : '';
+    if (chips.renderedHtml !== chipsHtml) {
+        const scrollPosition = chips.scrollLeft;
+        chips.innerHTML = chipsHtml;
+        chips.renderedHtml = chipsHtml;
+        chips.scrollLeft = scrollPosition;
+    }
+    document.querySelectorAll('.stat-card[data-stock]').forEach(card => {
+        const isSelected = card.dataset.stock === itemFilter.stock;
+        card.classList.toggle('active', isSelected);
+        card.setAttribute('aria-pressed', String(isSelected));
+    });
+    const isFiltered = !!(itemFilter.text.trim() || itemFilter.category || itemFilter.stock);
+    document.getElementById('clear-filters').style.display = isFiltered ? '' : 'none';
+    setText('items-result-count', isFiltered ? 'מוצגים ' + shownCount + ' מתוך ' + Object.keys(items).length + ' פריטים' : '');
+    setText('items-empty', !dataLoaded.items ? 'טוען פריטים…'
+        : isFiltered ? 'לא נמצאו פריטים שמתאימים לחיפוש או לסינון.' : 'אין פריטים במחסן עדיין. הוסיפו את הפריט הראשון.');
+}
+
+function selectCategory(category) {
+    itemFilter.category = category;
+    renderItems();
+}
+
+function showCategoryItems(category) {
+    clearItemFilters();
+    itemFilter.category = category;
+    setTab('items');
+}
 function renderItems() {
     const grid = document.getElementById('items-grid');
     const empty = document.getElementById('items-empty');
     if (!grid) return;
     const list = getFilteredItems();
+    renderItemFilters(list.length);
     if (!list.length) {
         grid.innerHTML = '';
         if (empty) empty.style.display = 'block';
         return;
     }
     if (empty) empty.style.display = 'none';
-    grid.innerHTML = list.map(item => {
+    updateItemCards(grid, list.map(item => ({ id: item.id, html: buildItemCardHtml(item) })));
+}
+
+function buildItemCardHtml(item) {
         const status = itemStatus(item);
         const photo = item.photo
             ? '<img class="item-photo" src="' + escapeHtml(item.photo) + '" alt="">'
@@ -5230,47 +5417,95 @@ function renderItems() {
                 '</div>' +
                 '<div class="item-stock">' +
                     '<span class="status-badge status-' + status + '">' + statusLabel(item) + '</span>' +
-                    '<span class="item-min">מינימום: ' + (item.minQuantity || 0) + '</span>' +
+                    '<span class="item-min">מינימום: ' + (Number(item.minQuantity) || 0) + '</span>' +
                 '</div>' +
                 '<div class="qty-stepper">' +
                     '<button type="button" class="qty-btn" onclick="changeQuantity(\'' + item.id + '\', -1)" aria-label="הורד אחד">−</button>' +
-                    '<span class="qty-value">' + (item.quantity || 0) + '</span>' +
+                    '<span class="qty-value">' + (Number(item.quantity) || 0) + '</span>' +
                     '<button type="button" class="qty-btn" onclick="changeQuantity(\'' + item.id + '\', 1)" aria-label="הוסף אחד">+</button>' +
                 '</div>' +
                 '<div class="qty-custom">' +
                     '<input type="number" inputmode="numeric" placeholder="כמות" id="qty-custom-' + item.id + '" aria-label="כמות מותאמת">' +
                     '<button type="button" class="qty-apply" onclick="applyCustomDelta(\'' + item.id + '\')">עדכן</button>' +
+                    '<select id="qty-reason-' + item.id + '" aria-label="סיבת השינוי"><option value="">סיבה (לא חובה)</option>' +
+                        CHANGE_REASONS.map(reason => '<option>' + escapeHtml(reason) + '</option>').join('') + '</select>' +
                 '</div>' +
-                '<div class="item-actions">' + adminButtons + '</div>' +
+                '<div class="item-actions">' + adminButtons +
+                    '<button type="button" class="history-button" onclick="showItemHistory(\'' + item.id + '\')">היסטוריה</button></div>' +
             '</div>' +
         '</article>';
-    }).join('');
+}
+
+/* מעדכן רק כרטיסים שהשתנו ולא נוגע בשדה הכמות, כדי שעדכון ממשתמש אחר לא ימחק הקלדה */
+function updateItemCards(grid, cards) {
+    const focusedElement = document.activeElement;
+    const existingCards = new Map(Array.from(grid.children).map(card => [card.itemId, card]));
+    const wantedIds = new Set(cards.map(card => card.id));
+    existingCards.forEach((card, itemId) => { if (!wantedIds.has(itemId)) card.remove(); });
+    cards.forEach(({ id, html }, position) => {
+        let card = existingCards.get(id);
+        if (!card || card.renderedHtml !== html) {
+            const template = document.createElement('template');
+            template.innerHTML = html;
+            const freshCard = template.content.firstElementChild;
+            if (card) patchItemCard(card, freshCard); else card = freshCard;
+            card.itemId = id;
+            card.renderedHtml = html;
+        }
+        if (grid.children[position] !== card) grid.insertBefore(card, grid.children[position] || null);
+    });
+    if (focusedElement && focusedElement !== document.activeElement && grid.contains(focusedElement)) focusedElement.focus();
+}
+
+function patchItemCard(card, freshCard) {
+    card.className = freshCard.className;
+    const replaceIfChanged = (currentPart, freshPart) => {
+        if (currentPart.outerHTML !== freshPart.outerHTML) currentPart.replaceWith(freshPart);
+    };
+    replaceIfChanged(card.children[0], freshCard.children[0]);
+    const freshParts = Array.from(freshCard.querySelector('.item-body').children);
+    Array.from(card.querySelector('.item-body').children).forEach((currentPart, index) => {
+        if (!currentPart.classList.contains('qty-custom')) replaceIfChanged(currentPart, freshParts[index]);
+    });
 }
 
 /* ---------- שינוי כמויות (כל משתמש) ---------- */
-function changeQuantity(itemId, delta) {
+function changeQuantity(itemId, delta, reason) {
     const item = items[itemId];
     if (!item || !currentUser) return;
-    if (delta < 0 && (item.quantity || 0) + delta < 0) {
+    if ((item.quantity || 0) + delta < 0) {
         showToast('לא ניתן להוריד מתחת לאפס', true);
         return;
     }
-    const quantityRef = database.ref(DB_ROOT + '/items/' + itemId + '/quantity');
-    syncState.pendingWrites++;
-    renderSyncIndicator();
-    quantityRef.transaction(
-        current => Math.max(0, (current || 0) + delta),
-        (error, committed, snapshot) => {
-            syncState.pendingWrites--;
-            if (error) { handleDbError(error, 'quantity'); renderSyncIndicator(); return; }
-            syncState.lastWriteFailed = false;
-            renderSyncIndicator();
-            if (!committed) return;
-            const after = snapshot.val();
-            writeLogEntry({ itemId, itemName: item.name, userName: currentUser.name, delta, quantityAfter: after, note: '', timestamp: Date.now() });
-            database.ref(DB_ROOT + '/items/' + itemId + '/updatedAt').set(Date.now()).catch(err => handleDbError(err, 'updatedAt'));
+    runQuantityTransaction(itemId, item.name, current => current + delta, reason || '').catch(() => {});
+}
+
+/* משנה כמות מול הערך העדכני בשרת, ורושם ביומן את ההפרש שבוצע בפועל.
+   אם אין מספיק מלאי השינוי נדחה כולו, ולא נרשם ביומן. */
+function runQuantityTransaction(itemId, itemName, computeQuantity, note) {
+    let quantityBefore = 0;
+    const transaction = database.ref(DB_ROOT + '/items/' + itemId + '/quantity').transaction(current => {
+        if (current === null) return null;   // הפריט נמחק, או שהערך עוד לא נטען - השרת יכריע
+        quantityBefore = Number(current) || 0;
+        const quantityAfter = computeQuantity(quantityBefore);
+        return quantityAfter < 0 ? undefined : quantityAfter;
+    }).then(result => result);
+    return trackWrite(transaction).then(({ committed, snapshot }) => {
+        if (!committed) {
+            showToast('השינוי ב"' + itemName + '" לא בוצע: אין מספיק מלאי (נותרו ' + (snapshot.val() || 0) + ')', true);
+            return;
         }
-    );
+        const quantityAfter = snapshot.val();
+        if (quantityAfter === null) {
+            showToast('הפריט "' + itemName + '" כבר נמחק', true);
+            return;
+        }
+        if (quantityAfter === quantityBefore || !currentUser) return;
+        const updates = {};
+        updates[DB_ROOT + '/items/' + itemId + '/updatedAt'] = Date.now();
+        addLogEntry(updates, itemId, itemName, quantityAfter - quantityBefore, quantityAfter, note);
+        return trackWrite(database.ref().update(updates));
+    });
 }
 
 function applyCustomDelta(itemId) {
@@ -5278,25 +5513,36 @@ function applyCustomDelta(itemId) {
     if (!input) return;
     const delta = parseInt(input.value, 10);
     if (!delta) { showToast('הכניסו כמות שונה מאפס', true); return; }
+    const reasonSelect = document.getElementById('qty-reason-' + itemId);
+    const reason = reasonSelect.value;
     input.value = '';
-    changeQuantity(itemId, delta);
+    reasonSelect.value = '';
+    changeQuantity(itemId, delta, reason);
 }
 
-function writeLogEntry(entry) {
-    trackWrite(database.ref(DB_ROOT + '/log').push(entry)).catch(() => {});
+/* מוסיף רשומת יומן לאוסף עדכונים, כך שהיומן והשינוי עצמו נשמרים יחד */
+function addLogEntry(updates, itemId, itemName, delta, quantityAfter, note) {
+    const logKey = database.ref(DB_ROOT + '/log').push().key;
+    updates[DB_ROOT + '/log/' + logKey] = {
+        itemId, itemName, uid: currentUser.uid, userName: currentUser.name,
+        delta, quantityAfter, note: note || '', timestamp: Date.now()
+    };
 }
 
 /* ---------- הוספה ועריכת פריט ---------- */
 function openItemModal(itemId) {
     editingItemId = itemId || null;
     const item = itemId ? items[itemId] : null;
+    editingItemOriginal = item ? Object.assign({}, item) : null;
+    newItemKey = item ? null : database.ref(DB_ROOT + '/items').push().key;
+    setItemSaveInFlight(false);
     document.getElementById('item-modal-title').textContent = item ? 'עריכת פריט' : 'הוספת פריט חדש';
     document.getElementById('item-name').value = item ? item.name : '';
     document.getElementById('item-quantity').value = item ? item.quantity : 0;
     document.getElementById('item-min-quantity').value = item ? (item.minQuantity || 0) : 0;
     document.getElementById('item-location').value = item ? (item.location || '') : '';
-    populateCategorySelects();
-    document.getElementById('item-category').value = item ? (item.category || '') : '';
+    document.getElementById('item-new-category').value = '';
+    populateCategorySelects(item ? itemCategory(item) : (itemFilter.category || ''));
     itemPhotoData = item ? (item.photo || '') : '';
     renderItemPhotoPreview();
     document.getElementById('item-modal').classList.add('open');
@@ -5305,7 +5551,21 @@ function openItemModal(itemId) {
 function closeItemModal() {
     document.getElementById('item-modal').classList.remove('open');
     editingItemId = null;
+    editingItemOriginal = null;
+    newItemKey = null;
     itemPhotoData = '';
+    setItemSaveInFlight(false);
+}
+
+function setItemSaveInFlight(isSaving) {
+    itemSaveInFlight = isSaving;
+    document.getElementById('item-submit').disabled = isSaving;
+}
+
+/* אין חיבור: השמירה כבר בתור, אז סוגרים את החלון במקום להשאיר אותו תקוע */
+function finishItemSaveOffline() {
+    closeItemModal();
+    showToast('אין חיבור. הפריט יישמר כשהחיבור יחזור - אל תסגרו את האפליקציה.', true);
 }
 
 function renderItemPhotoPreview() {
@@ -5377,24 +5637,71 @@ function shrinkImageFile(imageFile) {
 
 function saveItem(event) {
     event.preventDefault();
+    if (itemSaveInFlight || !currentUser) return;
     const name = document.getElementById('item-name').value.trim();
     if (!name) { showToast('הכניסו שם פריט', true); return; }
-    const category = document.getElementById('item-category').value || 'כללי';
     const quantity = Math.max(0, parseInt(document.getElementById('item-quantity').value, 10) || 0);
-    const minQuantity = Math.max(0, parseInt(document.getElementById('item-min-quantity').value, 10) || 0);
-    const location = document.getElementById('item-location').value.trim();
-    const now = Date.now();
-    if (editingItemId) {
-        const updates = { name, category, quantity, minQuantity, location, photo: itemPhotoData, updatedAt: now };
-        trackWrite(database.ref(DB_ROOT + '/items/' + editingItemId).update(updates))
-            .then(() => { showToast('הפריט עודכן'); closeItemModal(); })
-            .catch(() => {});
-    } else {
-        const record = { name, category, quantity, minQuantity, location, photo: itemPhotoData, createdAt: now, updatedAt: now };
-        trackWrite(database.ref(DB_ROOT + '/items').push(record))
-            .then(() => { showToast('הפריט נוסף למחסן'); closeItemModal(); })
-            .catch(() => {});
+    let category = document.getElementById('item-category').value;
+    if (category === NEW_CATEGORY_OPTION) {
+        category = document.getElementById('item-new-category').value.trim();
+        if (!category) { showToast('הכניסו שם קטגוריה', true); return; }
+        if (!Object.values(categories).some(cat => cat.name === category)) {
+            trackWrite(database.ref(DB_ROOT + '/categories').push({ name: category })).catch(() => {});
+        }
     }
+    const fields = {
+        name,
+        category,
+        minQuantity: Math.max(0, parseInt(document.getElementById('item-min-quantity').value, 10) || 0),
+        location: document.getElementById('item-location').value.trim(),
+        photo: itemPhotoData
+    };
+    const isEditing = !!editingItemId;
+    const formKey = editingItemId || newItemKey;
+    const savePromise = isEditing
+        ? saveItemChanges(editingItemId, editingItemOriginal, fields, quantity)
+        : createItem(newItemKey, fields, quantity);
+    if (!savePromise) { closeItemModal(); return; }
+
+    setItemSaveInFlight(true);
+    // החלון נסגר רק אם הוא עדיין מציג את אותו פריט
+    const isSameForm = () => itemSaveInFlight && (editingItemId || newItemKey) === formKey;
+    savePromise
+        .then(() => {
+            if (!isSameForm()) return;
+            closeItemModal();
+            showToast(isEditing ? 'הפריט עודכן' : 'הפריט נוסף למחסן');
+        })
+        .catch(() => { if (isSameForm()) setItemSaveInFlight(false); });
+    if (!syncState.isConnected) finishItemSaveOffline();
+}
+
+function createItem(itemId, fields, quantity) {
+    const now = Date.now();
+    const updates = {};
+    updates[DB_ROOT + '/items/' + itemId] = Object.assign({ quantity, createdAt: now, updatedAt: now }, fields);
+    addLogEntry(updates, itemId, fields.name, quantity, quantity, 'פריט חדש');
+    return trackWrite(database.ref().update(updates));
+}
+
+/* שומר רק שדות ששונו בטופס. הכמות נשמרת בנפרד ורק אם שונתה,
+   כדי שעריכת שם או מיקום לא תדרוס שינויי מלאי של אחרים. מחזיר null אם אין מה לשמור. */
+function saveItemChanges(itemId, original, fields, quantity) {
+    const changedFields = {};
+    Object.keys(fields).forEach(key => {
+        const originalValue = original[key] == null ? (key === 'minQuantity' ? 0 : '') : original[key];
+        if (fields[key] !== originalValue) changedFields[key] = fields[key];
+    });
+    const quantityChanged = quantity !== (original.quantity || 0);
+    const hasFieldChanges = Object.keys(changedFields).length > 0;
+    if (!hasFieldChanges && !quantityChanged) return null;
+    const writes = [];
+    if (hasFieldChanges) {
+        changedFields.updatedAt = Date.now();
+        writes.push(trackWrite(database.ref(DB_ROOT + '/items/' + itemId).update(changedFields)));
+    }
+    if (quantityChanged) writes.push(runQuantityTransaction(itemId, fields.name, () => quantity, 'עדכון כמות בעריכה'));
+    return Promise.all(writes);
 }
 
 let pendingDeleteItemId = null;
@@ -5411,13 +5718,12 @@ function confirmDeleteItem() {
     const item = items[pendingDeleteItemId];
     const id = pendingDeleteItemId;
     pendingDeleteItemId = null;
-    trackWrite(database.ref(DB_ROOT + '/items/' + id).remove())
-        .then(() => {
-            showToast('הפריט נמחק');
-            if (item && currentUser) {
-                writeLogEntry({ itemId: id, itemName: item.name, userName: currentUser.name, delta: 0, quantityAfter: 0, note: 'הפריט נמחק', timestamp: Date.now() });
-            }
-        })
+    if (!item || !currentUser) return;
+    const updates = {};
+    updates[DB_ROOT + '/items/' + id] = null;
+    addLogEntry(updates, id, item.name || '', -(item.quantity || 0), 0, 'הפריט נמחק');
+    trackWrite(database.ref().update(updates))
+        .then(() => showToast('הפריט נמחק'))
         .catch(() => {});
 }
 
@@ -5427,23 +5733,25 @@ function cancelDeleteItem() {
 }
 
 /* ---------- קטגוריות ---------- */
-function populateCategorySelects() {
-    const names = Object.values(categories).map(cat => cat.name).sort((a, b) => a.localeCompare(b, 'he'));
+function populateCategorySelects(selectedCategory) {
     const itemSelect = document.getElementById('item-category');
-    if (itemSelect) {
-        const current = itemSelect.value;
-        itemSelect.innerHTML = names.map(name => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join('');
-        if (current && names.includes(current)) itemSelect.value = current;
-    }
-    const filterSelect = document.getElementById('filter-category');
-    if (filterSelect) {
-        const current = filterSelect.value;
-        filterSelect.innerHTML = '<option value="">כל הקטגוריות</option>' +
-            names.map(name => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join('');
-        if (current && names.includes(current)) filterSelect.value = current;
-    }
+    const selected = selectedCategory === undefined ? itemSelect.value : selectedCategory;
+    const names = new Set(Object.values(categories).map(cat => cat.name));
+    if (selected && selected !== NEW_CATEGORY_OPTION) names.add(selected);
+    if (!names.size) names.add('כללי');
+    itemSelect.innerHTML = Array.from(names).sort((a, b) => a.localeCompare(b, 'he'))
+        .map(name => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join('') +
+        '<option value="' + NEW_CATEGORY_OPTION + '">+ קטגוריה חדשה…</option>';
+    itemSelect.value = selected || (names.has('כללי') ? 'כללי' : itemSelect.options[0].value);
+    toggleNewCategoryField();
 }
 
+function toggleNewCategoryField() {
+    const isNewCategory = document.getElementById('item-category').value === NEW_CATEGORY_OPTION;
+    const input = document.getElementById('item-new-category');
+    input.style.display = isNewCategory ? '' : 'none';
+    input.required = isNewCategory;
+}
 function renderCategories() {
     const list = document.getElementById('categories-list');
     if (!list) return;
@@ -5453,15 +5761,16 @@ function renderCategories() {
         list.innerHTML = '<p class="empty-state">אין קטגוריות עדיין.</p>';
         return;
     }
+    const isAdmin = currentUser && currentUser.role === 'admin';
     list.innerHTML = entries.map(cat => {
-        const count = Object.values(items).filter(item => item.category === cat.name).length;
+        const count = Object.values(items).filter(item => itemCategory(item) === cat.name).length;
         return '<div class="list-section-row">' +
-            '<span class="category-name">' + escapeHtml(cat.name) + '</span>' +
+            '<button type="button" class="category-link" title="הצגת הפריטים בקטגוריה" data-category="' + escapeHtml(cat.name) + '" onclick="showCategoryItems(this.dataset.category)">' + escapeHtml(cat.name) + '</button>' +
             '<span class="category-count">' + count + ' פריטים</span>' +
-            '<span class="action-buttons">' +
+            (isAdmin ? '<span class="action-buttons">' +
                 '<button type="button" class="btn-edit" onclick="renameCategory(\'' + cat.id + '\')">שינוי שם</button>' +
                 '<button type="button" class="btn-delete" onclick="deleteCategory(\'' + cat.id + '\')">מחיקה</button>' +
-            '</span>' +
+            '</span>' : '') +
         '</div>';
     }).join('');
 }
@@ -5487,7 +5796,12 @@ function renameCategory(catId) {
     if (name == null) return;
     const trimmed = name.trim();
     if (!trimmed || trimmed === cat.name) return;
+    if (Object.values(categories).some(other => other.name === trimmed)) {
+        showToast('קטגוריה כזו כבר קיימת', true);
+        return;
+    }
     const oldName = cat.name;
+    if (itemFilter.category === oldName) itemFilter.category = trimmed;
     trackWrite(database.ref(DB_ROOT + '/categories/' + catId).update({ name: trimmed }))
         .then(() => {
             // עדכון כל הפריטים שהיו בקטגוריה הישנה
@@ -5516,26 +5830,62 @@ function deleteCategory(catId) {
 }
 
 /* ---------- יומן פעילות ---------- */
+function getFilteredLog() {
+    return logEntries.filter(entry =>
+        (!logFilter.itemId || entry.itemId === logFilter.itemId) &&
+        (logFilter.type !== 'plus' || entry.delta > 0) &&
+        (logFilter.type !== 'minus' || entry.delta < 0) &&
+        matchesSearch(logFilter.text, [entry.itemName, entry.userName, entry.note]));
+}
+
+function applyLogFilters() {
+    logFilter.text = document.getElementById('search-log').value;
+    logFilter.type = document.getElementById('filter-log-type').value;
+    renderLog();
+}
+
+function clearLogFilters() {
+    logFilter = { text: '', type: '', itemId: '', itemName: '' };
+    document.getElementById('search-log').value = '';
+    document.getElementById('filter-log-type').value = '';
+    renderLog();
+}
+
+function showItemHistory(itemId) {
+    clearLogFilters();
+    logFilter.itemId = itemId;
+    logFilter.itemName = items[itemId] ? items[itemId].name : '';
+    setTab('log');
+}
+
 function renderLog() {
     const body = document.getElementById('log-body');
     const empty = document.getElementById('log-empty');
     if (!body) return;
-    if (!logEntries.length) {
+    const matchingEntries = getFilteredLog();
+    const isFiltered = !!(logFilter.text.trim() || logFilter.type || logFilter.itemId);
+    document.getElementById('clear-log-filters').style.display = isFiltered ? '' : 'none';
+    setText('log-result-count', (logFilter.itemId ? 'היסטוריה של "' + logFilter.itemName + '": ' : '') +
+        matchingEntries.length + ' רשומות' +
+        (matchingEntries.length > LOG_LIMIT ? ', מוצגות ' + LOG_LIMIT + ' האחרונות' : '') +
+        (logEntries.length >= LOG_LOAD_LIMIT ? ' (מתוך ' + LOG_LOAD_LIMIT + ' הפעולות האחרונות במחסן)' : ''));
+    setText('log-empty', isFiltered ? 'לא נמצאו רשומות מתאימות.' : 'אין רשומות יומן עדיין. כל הוספה או הורדה של כמות תופיע כאן.');
+    if (!matchingEntries.length) {
         body.innerHTML = '';
         if (empty) empty.style.display = 'block';
         return;
     }
     if (empty) empty.style.display = 'none';
-    body.innerHTML = logEntries.map(entry => {
+    body.innerHTML = matchingEntries.slice(0, LOG_LIMIT).map(entry => {
         const deltaText = entry.delta > 0 ? '+' + entry.delta : String(entry.delta || 0);
         const deltaClass = entry.delta > 0 ? 'delta-plus' : (entry.delta < 0 ? 'delta-minus' : '');
         return '<tr>' +
-            '<td>' + formatDateTime(entry.timestamp) + '</td>' +
-            '<td>' + escapeHtml(entry.itemName || '') + '</td>' +
-            '<td>' + escapeHtml(entry.userName || '') + '</td>' +
-            '<td class="' + deltaClass + '">' + escapeHtml(deltaText) + '</td>' +
-            '<td>' + (entry.quantityAfter == null ? '' : entry.quantityAfter) + '</td>' +
-            '<td>' + escapeHtml(entry.note || '') + '</td>' +
+            '<td data-label="תאריך">' + formatDateTime(entry.timestamp) + '</td>' +
+            '<td data-label="פריט">' + escapeHtml(entry.itemName || '') + '</td>' +
+            '<td data-label="משתמש">' + escapeHtml(entry.userName || '') + '</td>' +
+            '<td data-label="שינוי" class="' + deltaClass + '">' + escapeHtml(deltaText) + '</td>' +
+            '<td data-label="כמות אחרי">' + escapeHtml(entry.quantityAfter) + '</td>' +
+            '<td data-label="סיבה / הערה">' + escapeHtml(entry.note || '') + '</td>' +
         '</tr>';
     }).join('');
 }
@@ -5556,10 +5906,10 @@ function renderUsers() {
     body.innerHTML = entries.map(user => {
         const isSelf = currentUser && user.uid === currentUser.uid;
         return '<tr>' +
-            '<td>' + escapeHtml(user.name || '') + '</td>' +
-            '<td>' + escapeHtml(user.email || '') + '</td>' +
-            '<td>' + (user.role === 'admin' ? 'מנהל' : 'משתמש') + '</td>' +
-            '<td>' + (user.active === false ? 'מושבת' : 'פעיל') + '</td>' +
+            '<td data-label="שם">' + escapeHtml(user.name || '') + '</td>' +
+            '<td data-label="אימייל">' + escapeHtml(user.email || '') + '</td>' +
+            '<td data-label="תפקיד">' + (user.role === 'admin' ? 'מנהל' : 'משתמש') + '</td>' +
+            '<td data-label="סטטוס">' + (user.active === false ? 'מושבת' : 'פעיל') + '</td>' +
             '<td class="action-buttons">' +
                 '<button type="button" class="btn-edit" onclick="openUserModal(\'' + user.uid + '\')">עריכה</button>' +
                 (isSelf ? '' : '<button type="button" class="btn-delete" onclick="toggleUserActive(\'' + user.uid + '\', ' + (user.active === false) + ')">' + (user.active === false ? 'הפעלה' : 'השבתה') + '</button>') +
@@ -5652,25 +6002,38 @@ function exportToExcel() {
         'מיקום': item.location || '',
         'סטטוס': statusLabel(item)
     }));
-    if (!rows.length) { showToast('אין פריטים לייצוא', true); return; }
+    downloadExcel(rows, 'מחסן');
+}
+
+function exportLogToExcel() {
+    downloadExcel(getFilteredLog().map(entry => ({
+        'תאריך': formatDateTime(entry.timestamp),
+        'פריט': entry.itemName || '',
+        'משתמש': entry.userName || '',
+        'שינוי': entry.delta || 0,
+        'כמות אחרי': entry.quantityAfter == null ? '' : entry.quantityAfter,
+        'סיבה / הערה': entry.note || ''
+    })), 'יומן');
+}
+
+function downloadExcel(rows, title) {
+    if (!rows.length) { showToast('אין נתונים לייצוא', true); return; }
     loadSheetJs()
         .then(() => {
-            const worksheet = XLSX.utils.json_to_sheet(rows);
             const workbook = XLSX.utils.book_new();
-            XLSX.utils.book_append_sheet(workbook, worksheet, 'מחסן');
+            XLSX.utils.book_append_sheet(workbook, XLSX.utils.json_to_sheet(rows), title);
             const today = new Date();
             const pad = n => String(n).padStart(2, '0');
-            const fileName = 'מחסן-' + today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate()) + '.xlsx';
-            XLSX.writeFile(workbook, fileName);
+            XLSX.writeFile(workbook, title + '-' + today.getFullYear() + '-' + pad(today.getMonth() + 1) + '-' + pad(today.getDate()) + '.xlsx');
             showToast('הקובץ יוצא');
         })
         .catch(() => showToast('טעינת ספריית האקסל נכשלה. בדקו את החיבור.', true));
 }
-
 function handleImportFile(event) {
     const file = event.target.files && event.target.files[0];
     event.target.value = '';
     if (!file) return;
+    if (!syncState.isConnected) { showToast('ייבוא אפשרי רק כשיש חיבור', true); return; }
     loadSheetJs()
         .then(async () => {
             const workbook = XLSX.read(await file.arrayBuffer(), { type: 'array' });
@@ -5680,70 +6043,201 @@ function handleImportFile(event) {
                 if (sheetRows.length) { rows = sheetRows; break; }
             }
             if (!rows.length) { showToast('לא נמצאו שורות בקובץ', true); return; }
-            importRows(rows);
+            openImportPreview(rows);
         })
         .catch(() => showToast('לא ניתן לקרוא את הקובץ', true));
 }
 
-function importRows(rows) {
-    const pick = (row, keys) => {
-        for (const key of keys) {
-            if (row[key] !== undefined && row[key] !== '') return row[key];
-        }
-        return '';
-    };
-    let added = 0, updated = 0;
-    const categoryNames = new Set(Object.values(categories).map(cat => cat.name));
-    const newCategories = [];
-    const byName = {};
-    Object.entries(items).forEach(([id, item]) => { byName[String(item.name || '').trim().toLowerCase()] = id; });
-    const updates = {};
-    const creates = [];
+const IMPORT_COLUMNS = {
+    name: ['שם פריט', 'שם', 'name'],
+    category: ['קטגוריה', 'category'],
+    quantity: ['כמות', 'quantity'],
+    minQuantity: ['כמות מינימום', 'מינימום', 'minQuantity'],
+    location: ['מיקום', 'location']
+};
 
-    rows.forEach(row => {
-        const name = String(pick(row, ['שם פריט', 'שם', 'name']) || '').trim();
-        if (!name) return;
-        const category = String(pick(row, ['קטגוריה', 'category']) || 'כללי').trim() || 'כללי';
-        const quantity = Math.max(0, parseInt(pick(row, ['כמות', 'quantity']), 10) || 0);
-        const minQuantity = Math.max(0, parseInt(pick(row, ['כמות מינימום', 'מינימום', 'minQuantity']), 10) || 0);
-        const location = String(pick(row, ['מיקום', 'location']) || '').trim();
-        if (!categoryNames.has(category)) { categoryNames.add(category); newCategories.push(category); }
-        const existingId = byName[name.toLowerCase()];
-        const record = { name, category, quantity, minQuantity, location, updatedAt: Date.now() };
-        if (existingId) {
-            updates[DB_ROOT + '/items/' + existingId] = Object.assign({}, items[existingId], record);
-            updated++;
-        } else {
-            creates.push(Object.assign({ createdAt: Date.now(), photo: '' }, record));
-            added++;
+/* משווה את הקובץ למלאי ומחזיר מה ישתנה, בלי לשמור כלום.
+   עמודה חסרה או תא ריק משאירים את הערך הקיים. */
+function buildImportPlan(rows) {
+    const normalizeName = name => String(name || '').trim().toLowerCase();
+    const readRow = row => {
+        const cells = {};
+        Object.keys(row).forEach(header => { cells[header.trim()] = String(row[header]).trim(); });
+        const values = {};
+        Object.keys(IMPORT_COLUMNS).forEach(field => {
+            const header = IMPORT_COLUMNS[field].find(candidate => cells[candidate]);
+            values[field] = header ? cells[header] : '';
+        });
+        return values;
+    };
+    const parseQuantity = text => {
+        const plainText = text.replace(/,(?=\d{3}(\D|$))/g, '');
+        return /^\d+(\.0+)?$/.test(plainText) ? parseInt(plainText, 10) : null;
+    };
+    const idsByName = {};
+    Object.entries(items).forEach(([id, item]) => {
+        const key = normalizeName(item.name);
+        (idsByName[key] = idsByName[key] || []).push(id);
+    });
+    const parsedRows = rows.map(readRow);
+    const rowsPerName = {};
+    parsedRows.forEach(row => { const key = normalizeName(row.name); rowsPerName[key] = (rowsPerName[key] || 0) + 1; });
+
+    const plan = { creates: [], updates: [], unchanged: 0, skipped: [] };
+    parsedRows.forEach((row, rowIndex) => {
+        if (!Object.values(row).some(Boolean)) return;
+        const rowLabel = row.name || 'שורה ' + (rowIndex + 2);
+        const key = normalizeName(row.name);
+        if (!row.name) { plan.skipped.push(rowLabel + ': חסר שם פריט'); return; }
+        const existingIds = idsByName[key] || [];
+        if (rowsPerName[key] > 1) { plan.skipped.push(rowLabel + ': השם מופיע בקובץ יותר מפעם אחת'); return; }
+        if (existingIds.length > 1) { plan.skipped.push(rowLabel + ': יש במחסן כמה פריטים בשם הזה'); return; }
+        const fields = { name: row.name };
+        if (row.category) fields.category = row.category;
+        if (row.location) fields.location = row.location;
+        for (const field of ['quantity', 'minQuantity']) {
+            if (!row[field]) continue;
+            fields[field] = parseQuantity(row[field]);
+            if (fields[field] === null) { plan.skipped.push(rowLabel + ': כמות לא תקינה (' + row[field] + ')'); return; }
+        }
+        if (!existingIds.length) {
+            plan.creates.push(Object.assign({ category: 'כללי', quantity: 0, minQuantity: 0, location: '', photo: '' }, fields));
+            return;
+        }
+        const itemId = existingIds[0];
+        const changes = {};
+        Object.keys(fields).forEach(field => { if (fields[field] !== items[itemId][field]) changes[field] = fields[field]; });
+        if (Object.keys(changes).length) plan.updates.push({ itemId, name: fields.name, changes, quantityBefore: items[itemId].quantity || 0 });
+        else plan.unchanged++;
+    });
+    return plan;
+}
+
+function openImportPreview(rows) {
+    const plan = buildImportPlan(rows);
+    const quantityChanges = plan.updates.filter(update => update.changes.quantity !== undefined);
+    const buildList = (title, lines) => lines.length
+        ? '<h3>' + escapeHtml(title) + '</h3><ul>' + lines.map(line => '<li>' + escapeHtml(line) + '</li>').join('') + '</ul>'
+        : '';
+    document.getElementById('import-summary').textContent =
+        plan.creates.length + ' פריטים חדשים, ' + plan.updates.length + ' יעודכנו, ' +
+        plan.unchanged + ' ללא שינוי, ' + plan.skipped.length + ' שורות ידולגו.';
+    document.getElementById('import-details').innerHTML =
+        buildList('שינויי כמות', quantityChanges.map(update => update.name + ': ' + update.quantityBefore + ' ← ' + update.changes.quantity)) +
+        buildList('פריטים חדשים', plan.creates.map(record => record.name + ' (' + record.quantity + ')')) +
+        buildList('שורות שידולגו', plan.skipped);
+    document.getElementById('import-confirm').disabled = !plan.creates.length && !plan.updates.length;
+    pendingImportRows = rows;
+    document.getElementById('import-dialog').classList.add('open');
+}
+
+function closeImportPreview() {
+    pendingImportRows = null;
+    document.getElementById('import-dialog').classList.remove('open');
+}
+
+/* הכול נשמר בעדכון אחד יחד עם היומן: או שהייבוא כולו הצליח, או שכלום לא השתנה */
+function confirmImport() {
+    if (!pendingImportRows || !currentUser) return;
+    if (!syncState.isConnected) { showToast('ייבוא אפשרי רק כשיש חיבור', true); return; }
+    const plan = buildImportPlan(pendingImportRows);   // מחושב שוב, כי המלאי יכול היה להשתנות בינתיים
+    const now = Date.now();
+    const updates = {};
+    const categoryNames = new Set(Object.values(categories).map(cat => cat.name));
+    const ensureCategory = name => {
+        if (!name || categoryNames.has(name)) return;
+        categoryNames.add(name);
+        updates[DB_ROOT + '/categories/' + database.ref(DB_ROOT + '/categories').push().key] = { name };
+    };
+    plan.creates.forEach(record => {
+        const itemId = database.ref(DB_ROOT + '/items').push().key;
+        ensureCategory(record.category);
+        updates[DB_ROOT + '/items/' + itemId] = Object.assign({ createdAt: now, updatedAt: now }, record);
+        addLogEntry(updates, itemId, record.name, record.quantity, record.quantity, 'פריט חדש מייבוא אקסל');
+    });
+    plan.updates.forEach(({ itemId, name, changes, quantityBefore }) => {
+        ensureCategory(changes.category);
+        Object.keys(changes).forEach(field => { updates[DB_ROOT + '/items/' + itemId + '/' + field] = changes[field]; });
+        updates[DB_ROOT + '/items/' + itemId + '/updatedAt'] = now;
+        if (changes.quantity !== undefined) {
+            addLogEntry(updates, itemId, name, changes.quantity - quantityBefore, changes.quantity, 'ייבוא מאקסל');
         }
     });
-
-    const promises = [];
-    newCategories.forEach(name => promises.push(database.ref(DB_ROOT + '/categories').push({ name })));
-    if (Object.keys(updates).length) promises.push(database.ref().update(updates));
-    creates.forEach(record => promises.push(database.ref(DB_ROOT + '/items').push(record)));
-    Promise.all(promises.map(p => trackWrite(p).catch(() => {})))
-        .then(() => showToast('הייבוא הושלם: ' + added + ' פריטים חדשים, ' + updated + ' עודכנו'));
+    closeImportPreview();
+    if (!Object.keys(updates).length) { showToast('אין שינויים לשמור'); return; }
+    trackWrite(database.ref().update(updates))
+        .then(() => showToast('הייבוא הושלם: ' + plan.creates.length + ' פריטים חדשים, ' + plan.updates.length + ' עודכנו'))
+        .catch(() => {});
 }
 
 /* ---------- חיפוש וסינון ---------- */
 function applyItemFilters() {
     itemFilter.text = document.getElementById('search-items').value;
-    itemFilter.category = document.getElementById('filter-category').value;
     itemFilter.sort = document.getElementById('sort-items').value;
     renderItems();
 }
 
+/* מנקה חיפוש וסינון, ומשאיר את המיון שנבחר */
 function clearItemFilters() {
-    itemFilter = { text: '', category: '', sort: 'name', stock: '' };
+    itemFilter = { text: '', category: '', sort: itemFilter.sort, stock: '' };
     document.getElementById('search-items').value = '';
-    document.getElementById('filter-category').value = '';
-    document.getElementById('sort-items').value = 'name';
     renderItems();
 }
 
+/* ---------- רשימת חוסרים ---------- */
+function buildShortageText() {
+    const shortItems = Object.values(items).filter(item => itemStatus(item) !== 'ok')
+        .sort((a, b) => itemCategory(a).localeCompare(itemCategory(b), 'he') || String(a.name).localeCompare(String(b.name), 'he'));
+    if (!shortItems.length) return '';
+    const lines = ['רשימת חוסרים - ' + formatDateTime(Date.now())];
+    let currentCategory = null;
+    shortItems.forEach(item => {
+        if (itemCategory(item) !== currentCategory) {
+            currentCategory = itemCategory(item);
+            lines.push('', currentCategory + ':');
+        }
+        const quantity = item.quantity || 0;
+        const minQuantity = item.minQuantity || 0;
+        lines.push('- ' + item.name + ': יש ' + quantity + ', מינימום ' + minQuantity +
+            (minQuantity > quantity ? ', להשלים ' + (minQuantity - quantity) : ''));
+    });
+    return lines.join('\n');
+}
+
+function openShortageList() {
+    const shortageText = buildShortageText();
+    if (!shortageText) { showToast('אין חוסרים - כל הפריטים מעל המינימום'); return; }
+    setText('shortage-text', shortageText);
+    document.getElementById('shortage-dialog').classList.add('open');
+}
+
+function closeShortageList() {
+    document.getElementById('shortage-dialog').classList.remove('open');
+}
+
+function shareShortageList() {
+    const shortageText = document.getElementById('shortage-text').textContent;
+    if (navigator.share) {
+        navigator.share({ text: shortageText }).catch(error => {
+            if (error.name !== 'AbortError') copyText(shortageText);
+        });
+        return;
+    }
+    copyText(shortageText);
+}
+
+function copyText(textToCopy) {
+    Promise.resolve()
+        .then(() => navigator.clipboard.writeText(textToCopy))
+        .then(() => showToast('הרשימה הועתקה'))
+        .catch(() => showToast('ההעתקה נכשלה. סמנו את הטקסט והעתיקו ידנית.', true));
+}
 /* ---------- אתחול ---------- */
+// שינויים שטרם נשלחו נמצאים בזיכרון בלבד - מזהירים לפני סגירה
+window.addEventListener('beforeunload', event => {
+    if (syncState.pendingWrites > 0) { event.preventDefault(); event.returnValue = ''; }
+});
+
 document.addEventListener('DOMContentLoaded', () => {
     renderSyncIndicator();
     initFirebase();

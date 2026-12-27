@@ -1,0 +1,47 @@
+{
+  "warehouse": {
+    "items": {
+      ".read": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true",
+      "$itemId": {
+        ".write": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && (root.child('warehouse/users/' + auth.uid + '/role').val() === 'admin' || (!data.exists() && newData.exists()))",
+        ".validate": "$itemId.matches(/^[-_A-Za-z0-9]+$/) && newData.hasChildren(['name', 'quantity'])",
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
+        "category": { ".validate": "newData.isString() && newData.val().length <= 200" },
+        "location": { ".validate": "newData.isString() && newData.val().length <= 500" },
+        "photo": { ".validate": "newData.isString() && newData.val().length <= 400000" },
+        "minQuantity": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "quantity": {
+          ".write": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && data.exists() && newData.exists()",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "updatedAt": {
+          ".write": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && newData.exists()",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
+    "categories": {
+      ".read": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true",
+      "$categoryId": {
+        ".write": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && (root.child('warehouse/users/' + auth.uid + '/role').val() === 'admin' || (!data.exists() && newData.exists()))",
+        ".validate": "$categoryId.matches(/^[-_A-Za-z0-9]+$/) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 200"
+      }
+    },
+    "log": {
+      ".read": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true",
+      "$logId": {
+        ".write": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && !data.exists() && newData.exists()",
+        ".validate": "newData.child('uid').val() === auth.uid && newData.child('itemName').isString() && newData.child('userName').isString() && newData.child('delta').isNumber() && newData.child('quantityAfter').isNumber() && newData.child('timestamp').isNumber()"
+      }
+    },
+    "users": {
+      ".read": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && root.child('warehouse/users/' + auth.uid + '/role').val() === 'admin'",
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && ((root.child('warehouse/users/' + auth.uid + '/active').val() === true && root.child('warehouse/users/' + auth.uid + '/role').val() === 'admin') || (auth.uid === $uid && auth.token.email === 'admin@fleet.com' && !data.exists()))",
+        ".validate": "$uid.matches(/^[-_A-Za-z0-9]+$/) && newData.child('name').isString() && newData.child('active').isBoolean() && (newData.child('role').val() === 'admin' || newData.child('role').val() === 'user')"
+      }
+    }
+  }
+}
