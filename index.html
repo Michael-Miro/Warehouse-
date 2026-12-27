@@ -4301,6 +4301,12 @@
             border: 1px solid var(--border-soft); background: var(--surface-muted); color: var(--ink); font: inherit; font-size: 14px;
         }
         #item-new-category { margin-top: 8px; }
+        #item-modal .item-photo-preview img { max-height: 110px; width: auto; }
+        .item-actions { flex-wrap: wrap; }
+        .photo-button {
+            display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 6px 12px; border-radius: 8px;
+            border: 1px solid var(--border-soft); background: var(--surface-muted); color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+        }
         #import-dialog .form-footer, #shortage-dialog .form-footer { margin-top: 16px; }
         .shortage-text { white-space: pre-wrap; font: inherit; max-height: 50vh; overflow-y: auto; margin: 12px 0; color: var(--ink); }
         @media (max-width: 768px) {
@@ -4884,6 +4890,9 @@
         </div>
     </div>
 
+    <!-- One shared picker for the camera button on the item cards -->
+    <input type="file" id="card-photo-input" accept="image/*" hidden onchange="handleCardPhotoFile(event)">
+
     <div id="copy-toast" class="copy-toast" role="status"></div>
 
     <script>
@@ -4931,6 +4940,7 @@ let listenerRefs = [];
 let itemPhotoData = '';                   // תמונה זמנית בחלון הוספה/עריכה
 let editingItemId = null;
 let editingItemOriginal = null;           // ערכי הפריט ברגע פתיחת החלון, כדי לשמור רק מה ששונה
+let cardPhotoItemId = null;               // הפריט שנבחרה לו תמונה מתוך הכרטיס
 let newItemKey = null;                    // מזהה קבוע לפריט חדש, כך ששמירה כפולה לא יוצרת כפילות
 let itemSaveInFlight = false;
 let pendingImportRows = null;
@@ -5431,6 +5441,8 @@ function buildItemCardHtml(item) {
                         CHANGE_REASONS.map(reason => '<option>' + escapeHtml(reason) + '</option>').join('') + '</select>' +
                 '</div>' +
                 '<div class="item-actions">' + adminButtons +
+                    '<button type="button" class="photo-button" onclick="pickCardPhoto(\'' + item.id + '\')"><svg class="icon" aria-hidden="true"><use href="#icon-camera" /></svg><span>' +
+                        (item.photo ? 'החלף תמונה' : 'הוסף תמונה') + '</span></button>' +
                     '<button type="button" class="history-button" onclick="showItemHistory(\'' + item.id + '\')">היסטוריה</button></div>' +
             '</div>' +
         '</article>';
@@ -5594,6 +5606,38 @@ function handleItemPhotoFile(event) {
         .catch(() => showToast('לא ניתן לקרוא את התמונה', true));
 }
 
+/* תמונה ישירות מהכרטיס - לכל משתמש פעיל, נשמרת מיד ונרשמת ביומן */
+function pickCardPhoto(itemId) {
+    cardPhotoItemId = itemId;
+    document.getElementById('card-photo-input').click();
+}
+
+function handleCardPhotoFile(event) {
+    const file = event.target.files && event.target.files[0];
+    const itemId = cardPhotoItemId;
+    event.target.value = '';
+    if (!file || !itemId) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) {
+        showToast('בחרו קובץ תמונה', true);
+        return;
+    }
+    showToast('שומר תמונה…');
+    shrinkImageFile(file)
+        .catch(() => { showToast('לא ניתן לקרוא את התמונה. נסו קובץ JPG או צלמו מחדש.', true); return null; })
+        .then(photo => {
+            if (!photo || !currentUser) return;
+            const item = items[itemId];
+            if (!item) { showToast('הפריט כבר נמחק', true); return; }
+            const updates = {};
+            updates[DB_ROOT + '/items/' + itemId + '/photo'] = photo;
+            updates[DB_ROOT + '/items/' + itemId + '/updatedAt'] = Date.now();
+            addLogEntry(updates, itemId, item.name, 0, item.quantity || 0, 'תמונה עודכנה');
+            if (!syncState.isConnected) showToast('אין חיבור. התמונה תישמר כשהחיבור יחזור - אל תסגרו את האפליקציה.', true);
+            return trackWrite(database.ref().update(updates)).then(() => showToast('התמונה נשמרה'));
+        })
+        .catch(() => {});
+}
+
 function removeItemPhoto() {
     itemPhotoData = '';
     renderItemPhotoPreview();
@@ -5698,7 +5742,13 @@ function saveItemChanges(itemId, original, fields, quantity) {
     const writes = [];
     if (hasFieldChanges) {
         changedFields.updatedAt = Date.now();
-        writes.push(trackWrite(database.ref(DB_ROOT + '/items/' + itemId).update(changedFields)));
+        const updates = {};
+        Object.keys(changedFields).forEach(key => { updates[DB_ROOT + '/items/' + itemId + '/' + key] = changedFields[key]; });
+        if (changedFields.photo !== undefined) {
+            const currentQuantity = ((items[itemId] || original).quantity) || 0;
+            addLogEntry(updates, itemId, fields.name, 0, currentQuantity, changedFields.photo ? 'תמונה עודכנה' : 'תמונה הוסרה');
+        }
+        writes.push(trackWrite(database.ref().update(updates)));
     }
     if (quantityChanged) writes.push(runQuantityTransaction(itemId, fields.name, () => quantity, 'עדכון כמות בעריכה'));
     return Promise.all(writes);

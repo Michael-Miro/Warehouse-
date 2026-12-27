@@ -8,7 +8,10 @@
         "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200" },
         "category": { ".validate": "newData.isString() && newData.val().length <= 200" },
         "location": { ".validate": "newData.isString() && newData.val().length <= 500" },
-        "photo": { ".validate": "newData.isString() && newData.val().length <= 400000" },
+        "photo": {
+          ".write": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && data.parent().exists() && newData.isString() && newData.val().beginsWith('data:image/')",
+          ".validate": "newData.isString() && newData.val().length <= 400000"
+        },
         "minQuantity": { ".validate": "newData.isNumber() && newData.val() >= 0" },
         "createdAt": { ".validate": "newData.isNumber()" },
         "quantity": {
