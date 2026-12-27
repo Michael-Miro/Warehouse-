@@ -4302,6 +4302,8 @@
             border: 1px solid var(--border-soft); background: var(--surface-muted); color: var(--ink); font: inherit; font-size: 14px;
         }
         #item-new-category { margin-top: 8px; }
+        .photo-migration { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; padding: 12px 16px; border-radius: 10px; background: var(--brand-blue-tint); color: var(--ink); font-size: 14px; }
+        .photo-migration span { flex: 1 1 260px; }
         .form-hint { margin: 8px 0 0; padding: 8px 12px; border-radius: 8px; background: var(--brand-blue-tint); color: var(--ink); font-size: 14px; }
         .place-total { font-size: 15px; color: var(--ink-muted); }
         .place-total strong { font-size: 22px; color: var(--ink); margin-inline-start: 4px; }
@@ -4465,7 +4467,7 @@
         .item-row-quantity { min-width: 32px; text-align: center; font-size: 20px; font-weight: 700; color: var(--ink); }
         .item-body { display: none; padding: 14px 16px 16px; flex-direction: column; gap: 10px; border-top: 1px solid var(--border-soft); }
         .item-card.is-open .item-body { display: flex; }
-        .item-photo { width: 100%; max-height: 240px; object-fit: contain; border-radius: 8px; background: var(--surface-muted); display: block; }
+        .item-photo { width: 100%; height: 240px; object-fit: contain; border-radius: 8px; background: var(--surface-muted); display: block; }
         @media (min-width: 769px) {
             .item-body { max-width: 760px; }
             .item-card.is-open.has-photo .item-body { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-content: start; column-gap: 20px; }
@@ -4724,6 +4726,10 @@
                         <option value="updated">מיון: עודכן לאחרונה</option>
                     </select>
                 </div>
+                <div id="photo-migration" class="photo-migration" style="display:none">
+                    <span id="photo-migration-text" role="status"></span>
+                    <button type="button" class="import-button" id="photo-migration-button" onclick="movePhotos()"></button>
+                </div>
                 <div id="category-chips" class="category-chips" role="group" aria-label="סינון לפי קטגוריה"></div>
                 <div class="result-line">
                     <span id="items-result-count" role="status"></span>
@@ -4946,6 +4952,8 @@
 const DB_ROOT = 'warehouse';              // נתיב הבסיס במסד הנתונים (קל לשינוי)
 const ADMIN_EMAIL = 'admin@fleet.com';    // החשבון הראשון - מנהל המחסן
 const ITEM_PHOTO_MAX_SIDE = 800;          // תמונת פריט מוקטנת ל-800 פיקסלים לכל היותר
+const THUMBNAIL_MAX_SIDE = 160;           // תמונה זעירה לרשימה; התמונה המלאה נטענת רק בפתיחת הפריט
+const THUMBNAIL_MAX_CHARS = 9000;
 const ITEM_PHOTO_MAX_CHARS = 200000;      // תקרת גודל לתמונה כ-base64
 const LOG_LIMIT = 200;                    // כמה רשומות יומן מוצגות
 const LOG_LOAD_LIMIT = 1000;              // כמה רשומות אחרונות נטענות לחיפוש ולייצוא
@@ -4983,6 +4991,8 @@ let listenerRefs = [];
 let itemPhotoData = '';                   // תמונה זמנית בחלון הוספה/עריכה
 let editingItemId = null;
 let editingItemOriginal = null;           // ערכי הפריט ברגע פתיחת החלון, כדי לשמור רק מה ששונה
+let itemPhotoChanged = false;             // האם התמונה הוחלפה או הוסרה בטופס הפתוח
+let isMovingPhotos = false;
 let cardPhotoItemId = null;               // הפריט שנבחרה לו תמונה מתוך הכרטיס
 let newItemKey = null;                    // מזהה קבוע לפריט חדש, כך ששמירה כפולה לא יוצרת כפילות
 let itemSaveInFlight = false;
@@ -5260,6 +5270,7 @@ function setupListeners() {
         dataLoaded.items = true;
         renderItems();
         renderStats();
+        renderPhotoMigration();
         renderCategories();
         if (activeTab === 'shelves') renderShelves();
     });
@@ -5352,19 +5363,63 @@ function getItemGroups() {
     });
     const groups = Array.from(recordsByName, ([key, records]) => {
         records.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0) || (a.id < b.id ? -1 : 1));
-        const photoRecord = records.find(record => record.photo);
+        // thumb - המבנה החדש; photo - תמונה ישנה ששמורה בתוך הפריט וטרם הועברה
+        const photoRecord = records.find(record => record.thumb || record.photo);
         const places = records.slice().sort((a, b) => String(a.location || '\uFFFF').localeCompare(String(b.location || '\uFFFF'), 'he', { numeric: true }));
         return {
             key, records: places, id: records[0].id, name: records[0].name, category: itemCategory(records[0]),
             quantity: records.reduce((sum, record) => sum + (Number(record.quantity) || 0), 0),
             minQuantity: Math.max(...records.map(record => Number(record.minQuantity) || 0)),
-            photo: photoRecord ? photoRecord.photo : '', photoRecordId: (photoRecord || records[0]).id,
+            thumb: photoRecord ? photoRecord.thumb || photoRecord.photo : '', photoRecordId: (photoRecord || records[0]).id,
             location: places.map(record => record.location).filter(Boolean).join(' | '),
             updatedAt: Math.max(...records.map(record => record.updatedAt || 0))
         };
     });
     itemGroupsCache = { source: items, groups };
     return groups;
+}
+
+/* ---------- תמונות מלאות: warehouse/photos/{itemId}, נטענות לפי דרישה ---------- */
+const fullPhotos = new Map();             // itemId -> { thumb, photo }; תמונה זעירה שהשתנתה מבטלת את השמור
+const loadingPhotos = new Set();
+
+function getLoadedPhoto(itemId) {
+    const item = items[itemId];
+    if (!item) return '';
+    if (!item.thumb) return item.photo || '';
+    const loaded = fullPhotos.get(itemId);
+    return loaded && loaded.thumb === item.thumb ? loaded.photo : '';
+}
+
+function fetchFullPhoto(itemId) {
+    const loadedPhoto = getLoadedPhoto(itemId);
+    if (loadedPhoto || !items[itemId] || !items[itemId].thumb) return Promise.resolve(loadedPhoto);
+    const thumb = items[itemId].thumb;
+    return database.ref(DB_ROOT + '/photos/' + itemId).once('value').then(snapshot => {
+        const photo = snapshot.val() || '';
+        if (photo) fullPhotos.set(itemId, { thumb, photo });
+        return photo;
+    });
+}
+
+function loadPhotoForOpenItem(group) {
+    const itemId = group.photoRecordId;
+    if (!group.thumb || getLoadedPhoto(itemId) || loadingPhotos.has(itemId)) return;
+    loadingPhotos.add(itemId);
+    fetchFullPhoto(itemId)
+        .then(photo => { loadingPhotos.delete(itemId); if (photo) renderItems(); })
+        .catch(error => {
+            loadingPhotos.delete(itemId);
+            console.error('Full photo failed to load:', error);
+            showToast('לא ניתן לטעון את התמונה המלאה', true);
+        });
+}
+
+/* כותב תמונה (או מסיר, כשהיא ריקה) בשני המקומות יחד, ומנקה תמונה ישנה מתוך הפריט */
+function addPhotoUpdates(updates, itemId, photo, thumb) {
+    updates[DB_ROOT + '/photos/' + itemId] = photo || null;
+    updates[DB_ROOT + '/items/' + itemId + '/thumb'] = photo ? thumb : null;
+    updates[DB_ROOT + '/items/' + itemId + '/photo'] = null;
 }
 
 function findItemGroup(itemId) {
@@ -5502,8 +5557,9 @@ function buildItemCardHtml(item) {
         const status = itemStatus(item);
         const isAdmin = currentUser && currentUser.role === 'admin';
         const hasSeveralPlaces = item.records.length > 1;
-        const photo = item.photo ? '<img class="item-photo" src="' + escapeHtml(item.photo) + '" alt="">' : '<div hidden></div>';
-        const thumbnail = item.photo ? '<img class="item-thumb" src="' + escapeHtml(item.photo) + '" alt="">'
+        const photo = item.thumb
+            ? '<img class="item-photo" src="' + escapeHtml(getLoadedPhoto(item.photoRecordId) || item.thumb) + '" alt="">' : '<div hidden></div>';
+        const thumbnail = item.thumb ? '<img class="item-thumb" src="' + escapeHtml(item.thumb) + '" alt="">'
             : '<span class="item-thumb"><svg class="icon" aria-hidden="true"><use href="#icon-box" /></svg></span>';
         const buildStepper = (record, label) => '<button type="button" class="qty-btn" onclick="changeQuantity(\'' + record.id + '\', -1)" aria-label="הורד אחד' + label + '">−</button>' +
             '<span class="qty-value">' + (Number(record.quantity) || 0) + '</span>' +
@@ -5525,7 +5581,7 @@ function buildItemCardHtml(item) {
             ? '<button type="button" class="btn-edit" onclick="openItemModal(\'' + item.id + '\')">עריכה</button>' +
               '<button type="button" class="btn-delete" onclick="askDeleteItem(\'' + item.id + '\')">מחיקה</button>'
             : '';
-        return '<article class="item-card status-' + status + (item.photo ? ' has-photo' : '') + '" data-structure="' + escapeHtml(structure) + '">' +
+        return '<article class="item-card status-' + status + (item.thumb ? ' has-photo' : '') + '" data-structure="' + escapeHtml(structure) + '">' +
             '<button type="button" class="item-row" aria-expanded="false" onclick="toggleItem(this.parentElement)">' +
                 thumbnail +
                 '<span class="item-row-text">' +
@@ -5553,7 +5609,7 @@ function buildItemCardHtml(item) {
                 '</div>' +
                 '<div class="item-actions">' + adminButtons +
                     '<button type="button" class="photo-button" onclick="pickCardPhoto(\'' + item.id + '\')"><svg class="icon" aria-hidden="true"><use href="#icon-camera" /></svg><span>' +
-                        (item.photo ? 'החלף תמונה' : 'הוסף תמונה') + '</span></button>' +
+                        (item.thumb ? 'החלף תמונה' : 'הוסף תמונה') + '</span></button>' +
                     '<button type="button" class="history-button" onclick="showItemHistory(\'' + item.id + '\')">היסטוריה</button></div>' +
             '</div>' +
         '</article>';
@@ -5586,6 +5642,8 @@ function showItemOpenState(card) {
     const isOpen = openItems.has(card.itemId);
     card.classList.toggle('is-open', isOpen);
     card.firstElementChild.setAttribute('aria-expanded', String(isOpen));
+    const group = isOpen && findItemGroup(card.itemId);
+    if (group) loadPhotoForOpenItem(group);
 }
 
 function toggleItem(card) {
@@ -5701,7 +5759,7 @@ function openItemModal(itemId) {
     const item = itemId ? items[itemId] : null;
     // שם, קטגוריה, מינימום ותמונה משותפים לכל המדפים של הפריט
     const group = item ? findItemGroup(itemId) : null;
-    editingItemOriginal = item ? Object.assign({}, item, { category: group.category, minQuantity: group.minQuantity, photo: group.photo }) : null;
+    editingItemOriginal = item ? Object.assign({}, item, { category: group.category, minQuantity: group.minQuantity }) : null;
     newItemKey = item ? null : database.ref(DB_ROOT + '/items').push().key;
     setItemSaveInFlight(false);
     document.getElementById('item-modal-title').textContent = item ? 'עריכת פריט' : 'הוספת פריט חדש';
@@ -5712,7 +5770,8 @@ function openItemModal(itemId) {
     document.getElementById('shelf-options').innerHTML = getShelfNames().map(name => '<option value="' + escapeHtml(name) + '"></option>').join('');
     document.getElementById('item-new-category').value = '';
     populateCategorySelects(item ? group.category : (itemFilter.category || ''));
-    itemPhotoData = item ? group.photo : '';
+    itemPhotoData = item ? getLoadedPhoto(group.photoRecordId) || group.thumb : '';
+    itemPhotoChanged = false;
     renderItemPhotoPreview();
     document.getElementById('item-name-options').innerHTML = getItemGroups().map(other => '<option value="' + escapeHtml(other.name) + '"></option>').join('');
     renderItemFormHint();
@@ -5739,7 +5798,7 @@ function renderItemFormHint() {
             hint = 'הפריט כבר קיים (סה"כ ' + group.quantity + '). ' + (record
                 ? 'הכמות תתווסף ל-' + (record.quantity || 0) + ' שנמצאים ב' + (record.location ? '"' + record.location + '"' : 'רשומה ללא מדף') + '.'
                 : 'הכמות תתווסף לסך הכול, ותירשם ' + (location.trim() ? 'ב"' + location.trim() + '"' : 'ללא מדף') + '.') +
-                ' הקטגוריה' + (group.photo ? ' והתמונה' : '') + ' יישארו כמו בפריט הקיים.';
+                ' הקטגוריה' + (group.thumb ? ' והתמונה' : '') + ' יישארו כמו בפריט הקיים.';
         }
     }
     const hintElement = document.getElementById('item-form-hint');
@@ -5789,7 +5848,7 @@ function handleItemPhotoFile(event) {
         return;
     }
     shrinkImageFile(file)
-        .then(dataUrl => { itemPhotoData = dataUrl; renderItemPhotoPreview(); })
+        .then(dataUrl => { itemPhotoData = dataUrl; itemPhotoChanged = true; renderItemPhotoPreview(); })
         .catch(() => showToast('לא ניתן לקרוא את התמונה', true));
 }
 
@@ -5812,12 +5871,13 @@ function handleCardPhotoFile(event) {
     showToast('שומר תמונה…');
     shrinkImageFile(file)
         .catch(() => { showToast('לא ניתן לקרוא את התמונה. נסו קובץ JPG או צלמו מחדש.', true); return null; })
-        .then(photo => {
+        .then(photo => photo ? makeThumbnail(photo).then(thumb => ({ photo, thumb })) : {})
+        .then(({ photo, thumb }) => {
             if (!photo || !currentUser) return;
             const item = items[itemId];
             if (!item) { showToast('הפריט כבר נמחק', true); return; }
             const updates = {};
-            updates[DB_ROOT + '/items/' + itemId + '/photo'] = photo;
+            addPhotoUpdates(updates, itemId, photo, thumb);
             updates[DB_ROOT + '/items/' + itemId + '/updatedAt'] = Date.now();
             addLogEntry(updates, itemId, item.name, 0, item.quantity || 0, 'תמונה עודכנה');
             if (!syncState.isConnected) showToast('אין חיבור. התמונה תישמר כשהחיבור יחזור - אל תסגרו את האפליקציה.', true);
@@ -5828,43 +5888,108 @@ function handleCardPhotoFile(event) {
 
 function removeItemPhoto() {
     itemPhotoData = '';
+    itemPhotoChanged = true;
     renderItemPhotoPreview();
 }
 
 /* הקטנת תמונה בצד הלקוח לפני השמירה (כמו תמונת הרישיון בפלוגה ב') */
 function shrinkImageFile(imageFile) {
     const imageUrl = URL.createObjectURL(imageFile);
-    return (async () => {
+    return encodeImage(imageUrl, ITEM_PHOTO_MAX_SIDE, ITEM_PHOTO_MAX_CHARS, 300).finally(() => URL.revokeObjectURL(imageUrl));
+}
+
+function makeThumbnail(photo) {
+    return encodeImage(photo, THUMBNAIL_MAX_SIDE, THUMBNAIL_MAX_CHARS, 40);
+}
+
+async function encodeImage(imageUrl, maxSide, maxChars, minWidth) {
+    const sourceImage = await new Promise((resolve, reject) => {
+        const loadingImage = new Image();
+        loadingImage.onload = () => resolve(loadingImage);
+        loadingImage.onerror = reject;
+        loadingImage.src = imageUrl;
+    });
+    const canvas = document.createElement('canvas');
+    const drawAtScale = scale => {
+        canvas.width = Math.max(1, Math.round(sourceImage.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(sourceImage.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        context.fillStyle = '#FFFFFF';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
+    };
+    let scale = Math.min(1, maxSide / Math.max(sourceImage.naturalWidth, sourceImage.naturalHeight));
+    let quality = 0.82;
+    drawAtScale(scale);
+    let encodedImage = canvas.toDataURL('image/jpeg', quality);
+    while (encodedImage.length > maxChars && canvas.width > minWidth) {
+        if (quality > 0.55) { quality -= 0.1; }
+        else { scale *= 0.8; drawAtScale(scale); }
+        encodedImage = canvas.toDataURL('image/jpeg', quality);
+    }
+    return encodedImage;
+}
+
+/* ---------- העברת תמונות ישנות מתוך הפריטים ----------
+   שלב 1 מעתיק ולא מוחק. שלב 2 מוחק עותק ישן רק אחרי השוואה מלאה לעותק החדש. */
+function getLegacyPhotoIds() {
+    return Object.keys(items).filter(itemId => items[itemId].photo);
+}
+
+function renderPhotoMigration() {
+    const legacyIds = getLegacyPhotoIds();
+    const uncopiedCount = legacyIds.filter(itemId => !items[itemId].thumb).length;
+    const isAdmin = !!currentUser && currentUser.role === 'admin';
+    document.getElementById('photo-migration').style.display = isAdmin && legacyIds.length ? '' : 'none';
+    if (isMovingPhotos) return;
+    setText('photo-migration-text', uncopiedCount
+        ? uncopiedCount + ' תמונות שמורות בצורה הישנה ומאטות את פתיחת האפליקציה. ההעתקה לא מוחקת כלום.'
+        : legacyIds.length + ' תמונות הועתקו. פתחו כמה פריטים ובדקו שהתמונות תקינות, ואז מחקו את העותקים הישנים.');
+    const button = document.getElementById('photo-migration-button');
+    button.textContent = uncopiedCount ? 'העתקת התמונות' : 'מחיקת העותקים הישנים';
+    button.disabled = false;
+}
+
+async function movePhotos() {
+    if (isMovingPhotos) return;
+    if (!syncState.isConnected) { showToast('העברת תמונות אפשרית רק כשיש חיבור', true); return; }
+    const uncopiedIds = getLegacyPhotoIds().filter(itemId => !items[itemId].thumb);
+    const isCopyStep = uncopiedIds.length > 0;
+    if (!isCopyStep && !confirm('למחוק את העותקים הישנים? כל תמונה תושווה לעותק החדש לפני המחיקה.')) return;
+    const itemIds = isCopyStep ? uncopiedIds : getLegacyPhotoIds();
+    isMovingPhotos = true;
+    document.getElementById('photo-migration-button').disabled = true;
+    let recopiedCount = 0, failedCount = 0;
+    for (let position = 0; position < itemIds.length; position++) {
+        const itemId = itemIds[position];
+        setText('photo-migration-text', (isCopyStep ? 'מעתיק' : 'בודק ומוחק') + ' ' + (position + 1) + ' מתוך ' + itemIds.length + '… אל תסגרו את האפליקציה.');
         try {
-            const sourceImage = await new Promise((resolve, reject) => {
-                const loadingImage = new Image();
-                loadingImage.onload = () => resolve(loadingImage);
-                loadingImage.onerror = reject;
-                loadingImage.src = imageUrl;
-            });
-            const canvas = document.createElement('canvas');
-            const drawAtScale = scale => {
-                canvas.width = Math.max(1, Math.round(sourceImage.naturalWidth * scale));
-                canvas.height = Math.max(1, Math.round(sourceImage.naturalHeight * scale));
-                const context = canvas.getContext('2d');
-                context.fillStyle = '#FFFFFF';
-                context.fillRect(0, 0, canvas.width, canvas.height);
-                context.drawImage(sourceImage, 0, 0, canvas.width, canvas.height);
-            };
-            let scale = Math.min(1, ITEM_PHOTO_MAX_SIDE / Math.max(sourceImage.naturalWidth, sourceImage.naturalHeight));
-            let quality = 0.82;
-            drawAtScale(scale);
-            let photoData = canvas.toDataURL('image/jpeg', quality);
-            while (photoData.length > ITEM_PHOTO_MAX_CHARS && canvas.width > 300) {
-                if (quality > 0.55) { quality -= 0.1; }
-                else { scale *= 0.8; drawAtScale(scale); }
-                photoData = canvas.toDataURL('image/jpeg', quality);
+            const oldPhoto = items[itemId] && items[itemId].photo;
+            if (!oldPhoto) continue;
+            const isIdentical = !isCopyStep &&
+                (await database.ref(DB_ROOT + '/photos/' + itemId).once('value')).val() === oldPhoto;
+            const updates = {};
+            if (isIdentical) {
+                updates[DB_ROOT + '/items/' + itemId + '/photo'] = null;
+            } else {
+                // העתקה ראשונה, או תמונה שהוחלפה בגרסה ישנה של האפליקציה אחרי ההעתקה
+                updates[DB_ROOT + '/items/' + itemId + '/thumb'] = await makeThumbnail(oldPhoto);
+                updates[DB_ROOT + '/photos/' + itemId] = oldPhoto;
+                if (!isCopyStep) recopiedCount++;
             }
-            return photoData;
-        } finally {
-            URL.revokeObjectURL(imageUrl);
+            if (!items[itemId] || items[itemId].photo !== oldPhoto) continue;   // השתנה בינתיים
+            await trackWrite(database.ref().update(updates));
+        } catch (error) {
+            console.error('Photo move failed for item ' + itemId + ':', error);
+            failedCount++;
+            if (isPermissionError(error)) break;
         }
-    })();
+    }
+    isMovingPhotos = false;
+    renderPhotoMigration();
+    if (failedCount) showToast('חלק מהתמונות לא הועברו. העותקים הישנים שלהן נשמרו.', true);
+    else if (recopiedCount) showToast(recopiedCount + ' תמונות הוחלפו בינתיים והועתקו מחדש. בדקו אותן ונסו שוב.', true);
+    else showToast(isCopyStep ? 'התמונות הועתקו' : 'העותקים הישנים נמחקו');
 }
 
 function saveItem(event) {
@@ -5886,15 +6011,17 @@ function saveItem(event) {
         name,
         category,
         minQuantity: Math.max(0, parseInt(document.getElementById('item-min-quantity').value, 10) || 0),
-        location: document.getElementById('item-location').value.trim(),
-        photo: itemPhotoData
+        location: document.getElementById('item-location').value.trim()
     };
+    const newPhoto = itemPhotoChanged ? itemPhotoData : null;   // null - התמונה לא שונתה, ריק - הוסרה
     const isEditing = !!editingItemId;
     const formKey = editingItemId || newItemKey;
-    const savePromise = isEditing
-        ? saveItemChanges(editingItemId, editingItemOriginal, fields, quantity)
-        : createItem(newItemKey, fields, quantity);
-    if (!savePromise) { closeItemModal(); return; }
+    const itemId = editingItemId || newItemKey;
+    const original = editingItemOriginal;
+    if (isEditing && newPhoto === null && !hasItemChanges(original, fields, quantity)) { closeItemModal(); return; }
+    const savePromise = (newPhoto ? makeThumbnail(newPhoto) : Promise.resolve('')).then(thumb => isEditing
+        ? saveItemChanges(itemId, original, fields, quantity, newPhoto, thumb)
+        : createItem(itemId, fields, quantity, newPhoto, thumb));
 
     setItemSaveInFlight(true);
     // החלון נסגר רק אם הוא עדיין מציג את אותו פריט
@@ -5910,60 +6037,67 @@ function saveItem(event) {
 }
 
 /* שם ומיקום קיימים: הכמות מתווספת. שם קיים במיקום חדש: נוסף מיקום לאותו פריט. */
-function createItem(itemId, fields, quantity) {
+function createItem(itemId, fields, quantity, photo, thumb) {
     const now = Date.now();
     const updates = {};
     const { group, record } = findExistingItem(fields.name, fields.location);
     if (record) {
         const writes = [runQuantityTransaction(record.id, group.name, current => current + quantity, noteWithPlace(record.id, 'הוספה לפריט קיים'))];
-        if (fields.photo && !group.photo) {
-            updates[DB_ROOT + '/items/' + record.id + '/photo'] = fields.photo;
+        if (photo && !group.thumb) {
+            addPhotoUpdates(updates, record.id, photo, thumb);
             addLogEntry(updates, record.id, group.name, 0, group.quantity, 'תמונה עודכנה');
             writes.push(trackWrite(database.ref().update(updates)));
         }
         return Promise.all(writes);
     }
     if (group) {
-        const sharedFields = { name: group.name, category: group.category, photo: group.photo ? '' : fields.photo };
-        updates[DB_ROOT + '/items/' + itemId] = Object.assign({ quantity, createdAt: now, updatedAt: now }, fields, sharedFields);
+        const sharedFields = { name: group.name, category: group.category };
+        updates[DB_ROOT + '/items/' + itemId] = Object.assign({ quantity, createdAt: now, updatedAt: now }, fields, sharedFields, photo && !group.thumb ? { thumb } : {});
+        if (photo && !group.thumb) updates[DB_ROOT + '/photos/' + itemId] = photo;
         addLogEntry(updates, itemId, group.name, quantity, quantity, 'מיקום חדש • ' + (fields.location || 'ללא מדף'));
         return trackWrite(database.ref().update(updates));
     }
-    updates[DB_ROOT + '/items/' + itemId] = Object.assign({ quantity, createdAt: now, updatedAt: now }, fields);
+    updates[DB_ROOT + '/items/' + itemId] = Object.assign({ quantity, createdAt: now, updatedAt: now }, fields, photo ? { thumb } : {});
+    if (photo) updates[DB_ROOT + '/photos/' + itemId] = photo;
     addLogEntry(updates, itemId, fields.name, quantity, quantity, 'פריט חדש');
     return trackWrite(database.ref().update(updates));
 }
 
 /* שומר רק שדות ששונו בטופס. הכמות נשמרת בנפרד ורק אם שונתה,
    כדי שעריכת שם או מיקום לא תדרוס שינויי מלאי של אחרים. מחזיר null אם אין מה לשמור. */
-function saveItemChanges(itemId, original, fields, quantity) {
+function getChangedFields(original, fields) {
     const changedFields = {};
     Object.keys(fields).forEach(key => {
         const originalValue = original[key] == null ? (key === 'minQuantity' ? 0 : '') : original[key];
         if (fields[key] !== originalValue) changedFields[key] = fields[key];
     });
-    const quantityChanged = quantity !== (original.quantity || 0);
-    const hasFieldChanges = Object.keys(changedFields).length > 0;
-    if (!hasFieldChanges && !quantityChanged) return null;
+    return changedFields;
+}
+
+function hasItemChanges(original, fields, quantity) {
+    return Object.keys(getChangedFields(original, fields)).length > 0 || quantity !== (original.quantity || 0);
+}
+
+function saveItemChanges(itemId, original, fields, quantity, photo, thumb) {
+    const changedFields = getChangedFields(original, fields);
     const writes = [];
-    if (hasFieldChanges) {
-        changedFields.updatedAt = Date.now();
+    if (Object.keys(changedFields).length || photo !== null) {
         const updates = {};
         const group = findItemGroup(itemId);
-        const recordIds = group ? group.records.map(record => record.id) : [itemId];
+        const records = group ? group.records : [{ id: itemId }];
         Object.keys(changedFields).forEach(key => {
-            let targetIds = [itemId];
-            if (['name', 'category', 'minQuantity'].includes(key)) targetIds = recordIds;
-            if (key === 'photo' && group) targetIds = changedFields.photo ? [group.photoRecordId] : group.records.filter(record => record.photo).map(record => record.id);
-            targetIds.forEach(targetId => { updates[DB_ROOT + '/items/' + targetId + '/' + key] = changedFields[key]; });
+            const targetRecords = ['name', 'category', 'minQuantity'].includes(key) ? records : [{ id: itemId }];
+            targetRecords.forEach(record => { updates[DB_ROOT + '/items/' + record.id + '/' + key] = changedFields[key]; });
         });
-        if (changedFields.photo !== undefined) {
-            const currentQuantity = ((items[itemId] || original).quantity) || 0;
-            addLogEntry(updates, itemId, fields.name, 0, currentQuantity, changedFields.photo ? 'תמונה עודכנה' : 'תמונה הוסרה');
+        updates[DB_ROOT + '/items/' + itemId + '/updatedAt'] = Date.now();
+        if (photo !== null) {
+            if (photo) addPhotoUpdates(updates, group ? group.photoRecordId : itemId, photo, thumb);
+            else records.filter(record => record.thumb || record.photo).forEach(record => addPhotoUpdates(updates, record.id, '', ''));
+            addLogEntry(updates, itemId, fields.name, 0, ((items[itemId] || original).quantity) || 0, photo ? 'תמונה עודכנה' : 'תמונה הוסרה');
         }
         writes.push(trackWrite(database.ref().update(updates)));
     }
-    if (quantityChanged) writes.push(runQuantityTransaction(itemId, fields.name, () => quantity, noteWithPlace(itemId, 'עדכון כמות בעריכה')));
+    if (quantity !== (original.quantity || 0)) writes.push(runQuantityTransaction(itemId, fields.name, () => quantity, noteWithPlace(itemId, 'עדכון כמות בעריכה')));
     return Promise.all(writes);
 }
 
@@ -5978,7 +6112,7 @@ function askDeleteItem(itemId) {
     document.getElementById('confirm-dialog').classList.add('open');
 }
 
-function confirmDeleteItem() {
+async function confirmDeleteItem() {
     document.getElementById('confirm-dialog').classList.remove('open');
     if (!pendingDeleteItemId) return;
     const item = items[pendingDeleteItemId];
@@ -5987,13 +6121,24 @@ function confirmDeleteItem() {
     if (!item || !currentUser) return;
     const updates = {};
     updates[DB_ROOT + '/items/' + id] = null;
+    updates[DB_ROOT + '/photos/' + id] = null;
     addLogEntry(updates, id, item.name || '', -(item.quantity || 0), 0, noteWithPlace(id, 'הפריט נמחק'));
     // התמונה והמינימום משותפים לכל המדפים, אז הם עוברים לרשומה שנשארת
     const group = findItemGroup(id);
     const remaining = group.records.filter(record => record.id !== id);
     if (remaining.length) {
         const remainingPath = DB_ROOT + '/items/' + remaining[0].id + '/';
-        if (group.photo && !remaining.some(record => record.photo)) updates[remainingPath + 'photo'] = group.photo;
+        if (group.thumb && !remaining.some(record => record.thumb || record.photo)) {
+            if (!syncState.isConnected) { showToast('כדי לשמור את תמונת הפריט, המחיקה הזו אפשרית רק כשיש חיבור', true); return; }
+            try {
+                const photo = await fetchFullPhoto(id);
+                if (photo) addPhotoUpdates(updates, remaining[0].id, photo, item.thumb || await makeThumbnail(photo));
+            } catch (error) {
+                console.error('Photo transfer failed:', error);
+                showToast('המחיקה בוטלה: לא ניתן להעביר את תמונת הפריט', true);
+                return;
+            }
+        }
         if (!remaining.some(record => (record.minQuantity || 0) === group.minQuantity)) updates[remainingPath + 'minQuantity'] = group.minQuantity;
     }
     trackWrite(database.ref().update(updates))
@@ -6389,7 +6534,7 @@ function buildImportPlan(rows) {
             if (fields[field] === null) { plan.skipped.push(rowLabel + ': כמות לא תקינה (' + row[field] + ')'); return; }
         }
         if (!targetId) {
-            plan.creates.push(Object.assign({ category: existingIds.length ? findItemGroup(existingIds[0]).category : 'כללי', quantity: 0, minQuantity: 0, location: '', photo: '' }, fields));
+            plan.creates.push(Object.assign({ category: existingIds.length ? findItemGroup(existingIds[0]).category : 'כללי', quantity: 0, minQuantity: 0, location: '' }, fields));
             return;
         }
         const itemId = targetId;

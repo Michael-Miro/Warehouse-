@@ -36,7 +36,9 @@ Realtime Database לנתונים, ו-Firebase Hosting לפרסום.
   יחזור. **סגירת האפליקציה לפני כן מוחקת שינויים שלא נשלחו**.
 ## מבנה הנתונים (Realtime Database, צומת `warehouse`)
 
-- `warehouse/items/{itemId}`: ‏`{ name, category, quantity, minQuantity, location, photo, createdAt, updatedAt }`
+- `warehouse/items/{itemId}`: ‏`{ name, category, quantity, minQuantity, location, thumb, createdAt, updatedAt }`
+- `warehouse/photos/{itemId}`: התמונה המלאה. נטענת רק כשפותחים את הפריט; ברשימה מוצגת `thumb`, תמונה זעירה
+  ששמורה בפריט. `photo` בתוך פריט הוא המבנה הישן, ומנהל מעביר אותו בכפתור שמופיע ברשימת הפריטים.
 - `warehouse/users/{uid}`: ‏`{ name, email, role: 'admin' | 'user', active: true | false, createdAt }`
 - `warehouse/categories/{catId}`: ‏`{ name }`
 - `warehouse/log/{logId}`: ‏`{ itemId, itemName, uid, userName, delta, quantityAfter, note, timestamp }`
@@ -66,7 +68,7 @@ firebase deploy --only hosting
 ומשאירים את כל השאר. מוודאים שאין `".read"` או `".write"` ישירות תחת `"rules"`, כי כלל
 כזה גובר על הכללים של המחסן.
 
-מפרסמים קודם את האפליקציה ורק אחר כך את הכללים. גרסה ישנה שנשארה פתוחה לא תוכל
+בעדכון הזה מפרסמים **קודם את הכללים** ואז את האפליקציה: הכללים החדשים מתאימים גם לגרסה הקודמת. גרסה ישנה שנשארה פתוחה לא תוכל
 לכתוב ליומן עד שירעננו אותה.
 ## כניסה ראשונה
 
