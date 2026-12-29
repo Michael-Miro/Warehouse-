@@ -80,7 +80,10 @@
       ".read": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true",
       "$siteId": {
         ".write": "auth != null && root.child('warehouse/users/' + auth.uid + '/active').val() === true && root.child('warehouse/users/' + auth.uid + '/role').val() === 'admin'",
-        ".validate": "$siteId.matches(/^(regular|reserve|third)$/) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 100"
+        ".validate": "$siteId.matches(/^(regular|reserve|third|home)$/) && newData.child('name').isString() && newData.child('name').val().length > 0 && newData.child('name').val().length <= 100",
+        "kind": {
+          ".validate": "newData.val() === 'general' || newData.val() === 'vehicles'"
+        }
       }
     },
     "vehicles": {

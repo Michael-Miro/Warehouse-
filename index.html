@@ -4332,6 +4332,12 @@
         .place-link-text strong { display: block; font-size: 17px; }
         .place-link-text small { color: var(--ink-muted); font-size: 14px; }
         .place-link-count { font-size: 20px; font-weight: 700; color: var(--ink); }
+        .site-cell { display: flex; align-items: stretch; gap: 8px; }
+        .site-cell .place-link { flex: 1; min-width: 0; }
+        .site-cell .import-button { flex: none; justify-content: center; }
+        .stock-badge { flex: none; padding: 3px 10px; border-radius: 12px; font-size: 14px; font-weight: 600; background: #E6F4EA; color: #137333; }
+        .stock-badge.is-missing { background: #FDECEA; color: #B3261E; }
+        .edit-row .edit-name small { display: block; font-weight: 400; color: var(--ink-muted); }
         .home-panel { border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface, #fff); color: var(--ink); overflow: hidden; margin-bottom: 12px; }
         .home-panel .place-link { border: none; border-top: 1px solid var(--border-soft); border-radius: 0; margin: 0; min-height: 48px; }
         .result-head, .content-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; }
@@ -4723,10 +4729,13 @@
 
             <!-- Home Tab: general search and storage sites, then one site, then one vehicle -->
             <div id="tab-home" class="tab-content" style="display:block">
+                <div id="home-content">
+                <div id="home-head"></div>
                 <div class="find-bar" id="home-search-bar">
-                    <input type="search" id="search-home" class="search-box" placeholder="חיפוש פריט, רכב או עגלה בכל המחסנים" aria-label="חיפוש פריט, רכב או עגלה בכל המחסנים" oninput="renderHome()">
+                    <input type="search" id="search-home" class="search-box" oninput="homeSearchTexts[this.scope] = this.value; renderHome()">
                 </div>
-                <div id="home-content"></div>
+                <div id="home-body"></div>
+                </div>
             </div>
 
             <!-- Items Tab -->
@@ -4884,7 +4893,7 @@
                     <label for="item-site">מחסן</label>
                     <select id="item-site" onchange="renderItemVehicleOptions('')"></select>
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="item-vehicle-row">
                     <label for="item-vehicle">שייך ל</label>
                     <select id="item-vehicle" onchange="showItemPlaceFields()"></select>
                 </div>
@@ -4911,6 +4920,30 @@
         </div>
     </div>
 
+    <!-- Site name and kind modal -->
+    <div id="site-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="site-modal-title">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 id="site-modal-title">שינוי שם</h2>
+                <button type="button" class="close-button" onclick="closeSiteModal()" aria-label="סגור">×</button>
+            </div>
+            <form onsubmit="saveSite(event)">
+                <div class="form-group">
+                    <label for="site-name">שם</label>
+                    <input type="text" id="site-name" maxlength="100" autocomplete="off" required>
+                </div>
+                <div class="form-group" id="site-kind-row">
+                    <label for="site-kind">מה יש במחסן</label>
+                    <select id="site-kind"><option value="general">רשימת פריטים, בלי צ'</option><option value="vehicles">נגררים וגוררים, עם צ'</option></select>
+                </div>
+                <div class="form-footer">
+                    <button type="submit" class="submit-button">שמירה</button>
+                    <button type="button" class="dialog-cancel-btn" onclick="closeSiteModal()">ביטול</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Vehicle / cart modal -->
     <div id="vehicle-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="vehicle-modal-title">
         <div class="modal-content">
@@ -4925,7 +4958,7 @@
                 </div>
                 <div class="form-group">
                     <label for="vehicle-type">סוג</label>
-                    <select id="vehicle-type"><option value="vehicle">רכב</option><option value="cart">עגלה</option></select>
+                    <select id="vehicle-type"><option value="cart">נגרר</option><option value="vehicle">גורר</option></select>
                 </div>
                 <div class="form-group">
                     <label for="vehicle-site">מחסן</label>
@@ -5042,14 +5075,17 @@ const ITEM_PHOTO_MAX_CHARS = 200000;      // תקרת גודל לתמונה כ-b
 const LOG_LIMIT = 200;                    // כמה רשומות יומן מוצגות
 const LOG_LOAD_LIMIT = 1000;              // כמה רשומות אחרונות נטענות לחיפוש ולייצוא
 const NEW_CATEGORY_OPTION = '__new__';
-// מחסן בלי שם שמור במסד הנתונים מוצג בשם ברירת המחדל. פריט בלי siteId שייך למחסן הראשון.
+// שם וסוג שמנהל שינה נשמרים במסד הנתונים; אחרת אלה ברירות המחדל. פריט בלי siteId שייך למחסן הראשון.
+// kind: general - רשימת פריטים; vehicles - נגררים וגוררים, ובכל אחד רשימת צ'
 const SITES = [
-    { id: 'regular', defaultName: 'מחסן סדיר' },
-    { id: 'reserve', defaultName: 'מחסן מילואים' },
-    { id: 'third', defaultName: 'מחסן 3' }
+    { id: 'regular', defaultName: 'מחסן ציוד כללי', defaultKind: 'general' },
+    { id: 'reserve', defaultName: 'מחסן 6910', defaultKind: 'vehicles' },
+    { id: 'third', defaultName: 'מחסן 3', defaultKind: 'vehicles' }
 ];
+const HOME_TITLE_ID = 'home';              // sites/home/name - הכותרת של מסך הבית
 const DEFAULT_SITE_ID = SITES[0].id;
-const VEHICLE_TYPES = { vehicle: 'רכב', cart: 'עגלה' };
+const VEHICLE_TYPES = { cart: 'נגרר', vehicle: 'גורר' };
+const VEHICLE_TYPE_PLURALS = { cart: 'נגררים', vehicle: 'גוררים' };
 const DEFAULT_CATEGORIES = ['כללי', 'ציוד', 'מזון', 'ביגוד', 'חלפים', 'כלים'];
 
 const firebaseConfig = {
@@ -5069,13 +5105,15 @@ let secondaryApp = null;
 let currentUser = null;                    // { uid, email, name, role }
 let items = {};                           // itemId -> item
 let categories = {};                      // catId -> { name }
-let sites = {};                           // siteId -> { name }, רק למחסן ששמו שונה
+let sites = {};                           // siteId -> { name, kind }, רק למחסן שהוגדר מחדש
 let vehicles = {};                        // vehicleId -> { number, type, siteId }
 let users = {};                           // uid -> user record
 let logEntries = [];                      // [{...log}]
 let activeTab = 'home';
 let shelfSiteId = DEFAULT_SITE_ID;         // המחסן המוצג בלשונית "מדפים"
 let editingVehicleId = null;
+let editingSiteId = null;
+const homeSearchTexts = {};               // טקסט החיפוש של מסך הבית ושל כל מחסן
 let itemFilter = { text: '', category: '', sort: 'name', stock: '' };
 let logFilter = { text: '', type: '', itemIds: null, itemName: '' };
 const openItems = new Set();               // הפריטים הפתוחים ברשימה
@@ -5468,6 +5506,12 @@ function siteName(siteId) {
     return (sites[siteId] && sites[siteId].name) || SITES.find(site => site.id === siteId).defaultName;
 }
 
+/* מחסן שרשום בו צ' מוצג תמיד עם רשימת הצ', כדי שציוד לא ייעלם מהתצוגה */
+function siteKind(siteId) {
+    if (getSiteVehicles(siteId).length) return 'vehicles';
+    return (sites[siteId] && sites[siteId].kind) || SITES.find(site => site.id === siteId).defaultKind;
+}
+
 function vehicleName(vehicleId) {
     return "צ' " + vehicles[vehicleId].number;
 }
@@ -5481,7 +5525,8 @@ function getItemPlace(item) {
 
 function placeLabel(item) {
     const place = getItemPlace(item);
-    return siteName(place.siteId) + ' · ' + (place.vehicleId ? vehicleName(place.vehicleId) : place.location || 'כללי');
+    return siteName(place.siteId) + ' · ' + (place.vehicleId
+        ? VEHICLE_TYPES[vehicles[place.vehicleId].type] + ' · ' + vehicleName(place.vehicleId) : place.location || 'כללי');
 }
 
 function comparePlaces(first, second) {
@@ -5903,6 +5948,7 @@ function renderItemVehicleOptions(selectedVehicleId) {
     vehicleSelect.innerHTML = '<option value="">פריט כללי (לא בצ\')</option>' + getSiteVehicles(siteId).map(vehicle =>
         '<option value="' + vehicle.id + '">' + escapeHtml(vehicleName(vehicle.id) + ' (' + VEHICLE_TYPES[vehicle.type] + ')') + '</option>').join('');
     vehicleSelect.value = selectedVehicleId;
+    document.getElementById('item-vehicle-row').style.display = siteKind(siteId) === 'general' ? 'none' : '';
     document.getElementById('shelf-options').innerHTML = getShelfNames(siteId).map(name => '<option value="' + escapeHtml(name) + '"></option>').join('');
     showItemPlaceFields();
 }
@@ -6788,13 +6834,15 @@ function clearItemFilters() {
     renderItems();
 }
 
-/* ---------- מסך הבית: מחסנים ← רשימת צ' ← תכולה ----------
-   המסך הנוכחי נשמר בכתובת (#/site/…, #/general/…, #/vehicle/…), כך שכפתור "חזרה" של הטלפון עובד. */
+/* ---------- מסך הבית: מחסנים ← נגרר או גורר ← רשימת צ' ← תכולה ----------
+   המסך הנוכחי נשמר בכתובת (#/site/…, #/type/…, #/general/…, #/vehicle/…), כך שכפתור "חזרה" של הטלפון עובד. */
 function readHomeView() {
-    const [, view, id] = location.hash.split('/');
+    const [, view, id, type] = location.hash.split('/');
     const isSite = SITES.some(site => site.id === id);
     if (view === 'vehicle' && id) return { view, vehicleId: id };
-    if ((view === 'site' || view === 'general') && isSite) return { view, siteId: id };
+    if (view === 'type' && isSite && VEHICLE_TYPES[type]) return { view, siteId: id, type };
+    if (view === 'general' && isSite) return { view: siteKind(id) === 'general' ? 'site' : view, siteId: id };
+    if (view === 'site' && isSite) return { view, siteId: id };
     return { view: 'home' };
 }
 
@@ -6809,9 +6857,9 @@ function showCurrentPlace() {
     window.scrollTo(0, 0);
 }
 
-function getSiteVehicles(siteId) {
+function getSiteVehicles(siteId, type) {
     return Object.entries(vehicles).map(([id, vehicle]) => Object.assign({ id }, vehicle))
-        .filter(vehicle => resolveSiteId(vehicle.siteId) === siteId)
+        .filter(vehicle => resolveSiteId(vehicle.siteId) === siteId && (!type || vehicle.type === type))
         .sort((a, b) => String(a.number).localeCompare(String(b.number), 'he', { numeric: true }));
 }
 
@@ -6833,23 +6881,40 @@ function countText(count, single, plural) {
     return count === 1 ? single : count + ' ' + plural;
 }
 
+/* החיפוש בבית הוא בכל המחסנים, ובתוך מחסן רק בו. מחזיר את הטקסט של המסך הנוכחי */
+const SEARCH_MARK = '<!--search-->';
+function showHomeSearch(homeView) {
+    const scope = homeView.view === 'home' ? 'home' : homeView.view === 'site' ? homeView.siteId : '';
+    const input = document.getElementById('search-home');
+    document.getElementById('home-search-bar').style.display = scope ? '' : 'none';
+    if (!scope) return '';
+    if (input.scope !== scope) { input.scope = scope; input.value = homeSearchTexts[scope] || ''; }
+    const hint = scope === 'home' ? "חיפוש פריט או צ' בכל המחסנים" : 'חיפוש ב' + siteName(scope);
+    input.placeholder = hint;
+    input.setAttribute('aria-label', hint);
+    return input.value.trim();
+}
+
 function renderHome() {
     const content = document.getElementById('home-content');
     if (!content || !currentUser) return;
     const homeView = readHomeView();
-    document.getElementById('home-search-bar').style.display = homeView.view === 'home' ? '' : 'none';
-    const searchText = document.getElementById('search-home').value;
+    const searchText = showHomeSearch(homeView);
     let html;
     if (!dataLoaded.items || !dataLoaded.vehicles) html = '<p class="empty-state">טוען…</p>';
-    else if (homeView.view === 'site') html = buildSiteHtml(homeView.siteId);
-    else if (homeView.view === 'general') html = buildPlaceHtml(homeView.siteId, '');
+    else if (homeView.view === 'site') html = siteKind(homeView.siteId) === 'general' ? buildPlaceHtml(homeView.siteId, '', searchText) : buildSiteHtml(homeView.siteId, searchText);
+    else if (homeView.view === 'type') html = buildTypeHtml(homeView.siteId, homeView.type);
+    else if (homeView.view === 'general') html = buildPlaceHtml(homeView.siteId, '', '');
     else if (homeView.view === 'vehicle') html = vehicles[homeView.vehicleId]
-        ? buildPlaceHtml(resolveSiteId(vehicles[homeView.vehicleId].siteId), homeView.vehicleId)
+        ? buildPlaceHtml(resolveSiteId(vehicles[homeView.vehicleId].siteId), homeView.vehicleId, '')
         : '<a class="back-link" href="#">› למסך הבית</a><p class="empty-state">הצ\' הזה כבר לא רשום במערכת.</p>';
-    else html = searchText.trim() ? buildHomeSearchHtml(searchText) : buildSitesHtml();
+    else html = buildSitesHtml(searchText);
     if (content.renderedHtml === html) return;
     const focusedKey = content.contains(document.activeElement) ? document.activeElement.dataset.key : '';
-    content.innerHTML = html;
+    // מה שלפני הסימן מוצג מעל שורת החיפוש. השורה עצמה לא נבנית מחדש, כדי לא להפריע להקלדה
+    const [head, body] = html.includes(SEARCH_MARK) ? html.split(SEARCH_MARK) : ['', html];
+    document.getElementById('home-head').innerHTML = head;
+    document.getElementById('home-body').innerHTML = body;
     content.renderedHtml = html;
     if (focusedKey) {
         const sameControl = Array.from(content.querySelectorAll('[data-key]')).find(element => element.dataset.key === focusedKey);
@@ -6867,59 +6932,84 @@ function vehicleIcon(vehicle) {
     return vehicle.type === 'cart' ? 'icon-cart' : 'icon-truck';
 }
 
-function buildSitesHtml() {
-    return '<div class="site-grid">' + SITES.map(site => {
-        const itemCount = new Set(Object.values(items).filter(item => getItemPlace(item).siteId === site.id).map(item => itemNameKey(item.name))).size;
-        return buildPlaceLink('#/site/' + site.id, 'icon-warehouse', siteName(site.id),
-            countText(getSiteVehicles(site.id).length, "צ' אחד", "צ'") + ' · ' + countText(itemCount, 'פריט אחד', 'פריטים'));
-    }).join('') + '</div>';
+function homeTitle() {
+    return (sites[HOME_TITLE_ID] && sites[HOME_TITLE_ID].name) || 'מחסנים';
+}
+
+function buildRenameButton(siteId, name) {
+    return currentUser.role === 'admin'
+        ? '<button type="button" class="import-button" onclick="openSiteModal(\'' + siteId + '\')" aria-label="שינוי שם: ' + escapeHtml(name) + '">שינוי שם</button>' : '';
+}
+
+function buildSitesHtml(searchText) {
+    return '<div class="home-title"><h2>' + escapeHtml(homeTitle()) + '</h2>' + buildRenameButton(HOME_TITLE_ID, homeTitle()) + '</div>' + SEARCH_MARK +
+        (searchText ? buildHomeSearchHtml(searchText, '') : '<div class="site-grid">' + SITES.map(site => {
+            const itemCount = new Set(Object.values(items).filter(item => getItemPlace(item).siteId === site.id).map(item => itemNameKey(item.name))).size;
+            const details = countText(itemCount, 'פריט אחד', 'פריטים');
+            return '<div class="site-cell">' + buildPlaceLink('#/site/' + site.id, 'icon-warehouse', siteName(site.id),
+                siteKind(site.id) === 'general' ? details : countText(getSiteVehicles(site.id).length, "צ' אחד", "צ'") + ' · ' + details) +
+                buildRenameButton(site.id, siteName(site.id)) + '</div>';
+        }).join('') + '</div>');
 }
 
 function placeHref(item) {
     const place = getItemPlace(item);
-    return place.vehicleId ? '#/vehicle/' + place.vehicleId : '#/general/' + place.siteId;
+    if (place.vehicleId) return '#/vehicle/' + place.vehicleId;
+    return (siteKind(place.siteId) === 'general' ? '#/site/' : '#/general/') + place.siteId;
 }
 
-function buildHomeSearchHtml(searchText) {
-    const foundVehicles = SITES.flatMap(site => getSiteVehicles(site.id)).filter(vehicle => matchesSearch(searchText,
-        ["צ'", vehicle.number, String(vehicle.number).replace(/\D/g, ''), VEHICLE_TYPES[vehicle.type], siteName(resolveSiteId(vehicle.siteId))]));
-    // אפשר לצרף מקום לחיפוש ("ג'ק מילואים"), אבל לפחות מילה אחת צריכה להתאים לפריט עצמו
+/* siteId ריק - חיפוש בכל המחסנים */
+function buildHomeSearchHtml(searchText, siteId) {
+    const foundVehicles = SITES.filter(site => !siteId || site.id === siteId).flatMap(site => getSiteVehicles(site.id)).filter(vehicle => matchesSearch(searchText,
+        ["צ'", vehicle.number, String(vehicle.number).replace(/\D/g, ''), VEHICLE_TYPES[vehicle.type], VEHICLE_TYPE_PLURALS[vehicle.type], siteName(resolveSiteId(vehicle.siteId))]));
+    // אפשר לצרף מקום לחיפוש ("ג'ק נגרר"), אבל לפחות מילה אחת צריכה להתאים לפריט עצמו
     const words = normalizeSearchText(searchText).split(/\s+/).filter(Boolean);
     const foundGroups = getItemGroups().map(group => {
         const itemFields = [group.name, group.category];
         const records = words.some(word => matchesSearch(word, itemFields))
-            ? group.records.filter(record => matchesSearch(searchText, itemFields.concat(placeLabel(record)))) : [];
-        return { group, records };
+            ? group.records.filter(record => (!siteId || getItemPlace(record).siteId === siteId) && matchesSearch(searchText, itemFields.concat(placeLabel(record)))) : [];
+        return { group, records, quantity: records.reduce((sum, record) => sum + (Number(record.quantity) || 0), 0) };
     }).filter(result => result.records.length).sort((a, b) => a.group.name.localeCompare(b.group.name, 'he'));
-    if (!foundVehicles.length && !foundGroups.length) return '<p class="empty-state">לא נמצאו פריטים, רכבים או עגלות מתאימים.</p>';
-    return (foundVehicles.length ? '<h2 class="home-section">רכבים ועגלות</h2>' + foundVehicles.map(vehicle =>
+    if (!foundVehicles.length && !foundGroups.length) return '<p class="empty-state">' + escapeHtml('"' + searchText + '" לא קיים ' + (siteId ? 'ב' + siteName(siteId) : 'באף מחסן') + '.') + '</p>';
+    return (foundVehicles.length ? '<h2 class="home-section">צ\'</h2>' + foundVehicles.map(vehicle =>
             buildPlaceLink('#/vehicle/' + vehicle.id, vehicleIcon(vehicle), vehicleName(vehicle.id), VEHICLE_TYPES[vehicle.type] + ' · ' + siteName(resolveSiteId(vehicle.siteId)))).join('') : '') +
-        (foundGroups.length ? '<h2 class="home-section">פריטים</h2>' + foundGroups.map(({ group, records }) =>
-            '<section class="home-panel"><div class="result-head"><strong>' + escapeHtml(group.name) + '</strong><span>סה"כ <b>' + group.quantity + '</b></span></div>' +
+        (foundGroups.length ? '<h2 class="home-section">פריטים</h2>' + foundGroups.map(({ group, records, quantity }) =>
+            '<section class="home-panel"><div class="result-head"><strong>' + escapeHtml(group.name) + '</strong>' +
+                (quantity > 0 ? '<span class="stock-badge">קיים · ' + quantity + '</span>' : '<span class="stock-badge is-missing">לא קיים</span>') + '</div>' +
             records.map(record => buildPlaceLink(placeHref(record), getItemPlace(record).vehicleId ? vehicleIcon(vehicles[record.vehicleId]) : 'icon-shelf',
                 placeLabel(record), '', Number(record.quantity) || 0)).join('') + '</section>').join('') : '');
 }
 
-function buildSiteHtml(siteId) {
-    const isAdmin = currentUser.role === 'admin';
-    const siteVehicles = getSiteVehicles(siteId);
-    const describeContents = records => countText(records.length, 'פריט אחד', 'פריטים');
+/* מחסן עם צ': בחירה בין נגרר לגורר. פריטים כלליים מוצגים רק אם יש כאלה */
+function buildSiteHtml(siteId, searchText) {
+    const generalCount = getPlaceRecords(siteId, '').length;
     return '<a class="back-link" href="#">› כל המחסנים</a>' +
-        '<div class="home-title"><h2>' + escapeHtml(siteName(siteId)) + '</h2>' +
-            (isAdmin ? '<button type="button" class="add-button" onclick="openVehicleModal(\'\', \'' + siteId + '\')">+ הוסף צ\'</button>' +
-                '<button type="button" class="import-button" onclick="renameSite(\'' + siteId + '\')">שינוי שם</button>' : '') + '</div>' +
-        buildPlaceLink('#/general/' + siteId, 'icon-shelf', 'פריטים כלליים', "לא שייכים לצ' · " + describeContents(getPlaceRecords(siteId, ''))) +
-        '<h2 class="home-section">רשימת צ\'</h2>' +
-        (siteVehicles.length ? siteVehicles.map(vehicle => buildPlaceLink('#/vehicle/' + vehicle.id, vehicleIcon(vehicle), vehicleName(vehicle.id),
-            VEHICLE_TYPES[vehicle.type] + ' · ' + describeContents(getPlaceRecords(siteId, vehicle.id)))).join('')
-            : '<p class="empty-state">אין עדיין צ\' במחסן הזה.' + (isAdmin ? ' הוסיפו את הראשון בכפתור למעלה.' : ' מנהל יכול להוסיף.') + '</p>');
+        '<div class="home-title"><h2>' + escapeHtml(siteName(siteId)) + '</h2>' + buildRenameButton(siteId, siteName(siteId)) + '</div>' + SEARCH_MARK +
+        (searchText ? buildHomeSearchHtml(searchText, siteId)
+            : '<div class="site-grid">' + Object.keys(VEHICLE_TYPES).map(type => buildPlaceLink('#/type/' + siteId + '/' + type, vehicleIcon({ type }), VEHICLE_TYPES[type],
+                countText(getSiteVehicles(siteId, type).length, "צ' אחד", "צ'"))).join('') + '</div>' +
+            (generalCount ? '<h2 class="home-section">לא שייך לצ\'</h2>' + buildPlaceLink('#/general/' + siteId, 'icon-shelf', 'פריטים כלליים', countText(generalCount, 'פריט אחד', 'פריטים')) : ''));
 }
 
-function buildPlaceHtml(siteId, vehicleId) {
+function buildTypeHtml(siteId, type) {
     const isAdmin = currentUser.role === 'admin';
-    const records = getPlaceRecords(siteId, vehicleId);
-    const title = vehicleId ? vehicleName(vehicleId) : 'פריטים כלליים';
-    const subtitle = (vehicleId ? VEHICLE_TYPES[vehicles[vehicleId].type] + ' · ' : '') + siteName(siteId);
+    const typeVehicles = getSiteVehicles(siteId, type);
+    return '<a class="back-link" href="#/site/' + siteId + '">› ' + escapeHtml(siteName(siteId)) + '</a>' +
+        '<div class="home-title"><h2>' + VEHICLE_TYPE_PLURALS[type] + '<small>' + escapeHtml(siteName(siteId)) + '</small></h2>' +
+            (isAdmin ? '<button type="button" class="add-button" onclick="openVehicleModal(\'\', \'' + siteId + '\', \'' + type + '\')">+ הוסף צ\'</button>' : '') + '</div>' +
+        (typeVehicles.map(vehicle => buildPlaceLink('#/vehicle/' + vehicle.id, vehicleIcon(vehicle), vehicleName(vehicle.id),
+            countText(getPlaceRecords(siteId, vehicle.id).length, 'פריט אחד', 'פריטים'))).join('') ||
+            '<p class="empty-state">אין כאן צ\' עדיין.' + (isAdmin ? ' הוסיפו את הראשון בכפתור למעלה.' : ' מנהל יכול להוסיף.') + '</p>');
+}
+
+/* תכולה של צ' או פריטים כלליים. במחסן של פריטים בלבד זה מסך המחסן עצמו: חיפוש ורשימה אחת */
+function buildPlaceHtml(siteId, vehicleId, searchText) {
+    const isAdmin = currentUser.role === 'admin';
+    const isWholeSite = !vehicleId && siteKind(siteId) === 'general';
+    const records = getPlaceRecords(siteId, vehicleId).filter(record => !searchText || matchesSearch(searchText, [record.name, itemCategory(record), record.location]));
+    const title = vehicleId ? vehicleName(vehicleId) : isWholeSite ? siteName(siteId) : 'פריטים כלליים';
+    const subtitle = (vehicleId ? VEHICLE_TYPES[vehicles[vehicleId].type] + ' · ' : '') + (isWholeSite ? countText(records.length, 'פריט אחד', 'פריטים') : siteName(siteId));
+    const backLink = isWholeSite ? ['#', 'כל המחסנים'] : vehicleId ? ['#/type/' + siteId + '/' + vehicles[vehicleId].type, VEHICLE_TYPE_PLURALS[vehicles[vehicleId].type] + ' · ' + siteName(siteId)] : ['#/site/' + siteId, siteName(siteId)];
     const contents = records.map(record => '<li class="content-row"><span>' + escapeHtml(record.name) +
         (record.location && !vehicleId ? ' <small>' + escapeHtml(record.location) + '</small>' : '') + '</span>' +
         ((Number(record.quantity) || 0) > 0 ? '' : '<span class="status-badge status-out">חסר</span>') +
@@ -6932,37 +7022,61 @@ function buildPlaceHtml(siteId, vehicleId) {
             '<button type="button" class="edit-photo" data-key="' + record.id + 'photo" onclick="showItemCard(\'' + record.id + '\')" aria-label="פתיחת ' + name + '">' +
                 (group.thumb ? '<img class="item-thumb" src="' + escapeHtml(group.thumb) + '" alt="">'
                     : '<span class="item-thumb"><svg class="icon" aria-hidden="true"><use href="#icon-box" /></svg></span>') + '</button>' +
-            '<div class="edit-name">' + name + (isAdmin ? '<br><button type="button" class="history-button" onclick="openItemModal(\'' + record.id + '\')">עריכה</button>' +
-                '<button type="button" class="history-button" onclick="askDeleteItem(\'' + record.id + '\')">מחיקה</button>' : '') + '</div>' +
+            '<div class="edit-name">' + name + (isWholeSite && record.location ? '<small>' + escapeHtml(record.location) + '</small>' : '') + (isAdmin ? '<div><button type="button" class="history-button" onclick="openItemModal(\'' + record.id + '\')">עריכה</button>' +
+                '<button type="button" class="history-button" onclick="askDeleteItem(\'' + record.id + '\')">מחיקה</button></div>' : '') + '</div>' +
             quantityButton(-1, '−', 'הורד אחד') + '<span class="qty-value">' + (Number(record.quantity) || 0) + '</span>' + quantityButton(1, '+', 'הוסף אחד') +
         '</div>';
     }).join('');
-    return '<a class="back-link" href="#/site/' + siteId + '">› ' + escapeHtml(siteName(siteId)) + '</a>' +
+    return '<a class="back-link" href="' + backLink[0] + '">› ' + escapeHtml(backLink[1]) + '</a>' +
         '<div class="home-title"><h2>' + escapeHtml(title) + '<small>' + escapeHtml(subtitle) + '</small></h2>' +
             '<button type="button" class="add-button" onclick="openItemModal(null, { siteId: \'' + siteId + '\', vehicleId: \'' + vehicleId + '\' })">+ הוסף פריט</button>' +
             (isAdmin && vehicleId ? '<button type="button" class="import-button" onclick="openVehicleModal(\'' + vehicleId + '\')">עריכת הצ\'</button>' +
-                '<button type="button" class="btn-delete" onclick="deleteVehicle(\'' + vehicleId + '\')">מחיקת הצ\'</button>' : '') + '</div>' +
-        (records.length ? '<h2 class="home-section">מה יש בפנים</h2><ul class="home-panel" style="padding:0">' + contents + '</ul>' +
+                '<button type="button" class="btn-delete" onclick="deleteVehicle(\'' + vehicleId + '\')">מחיקת הצ\'</button>' : '') + (isWholeSite ? buildRenameButton(siteId, siteName(siteId)) : '') + '</div>' + (isWholeSite ? SEARCH_MARK : '') +
+        (records.length && isWholeSite ? '<div class="home-panel">' + editRows + '</div>'
+            : records.length ? '<h2 class="home-section">מה יש בפנים</h2><ul class="home-panel" style="padding:0">' + contents + '</ul>' +
             '<h2 class="home-section">עדכון כמויות</h2><div class="home-panel">' + editRows + '</div>'
+            : searchText ? '<p class="empty-state">' + escapeHtml('"' + searchText + '" לא קיים ב' + siteName(siteId) + '.') + '</p>'
             : '<p class="empty-state">אין כאן ציוד עדיין. הוסיפו את הפריט הראשון.</p>');
 }
 
-function renameSite(siteId) {
-    const answer = prompt('שם חדש למחסן "' + siteName(siteId) + '":', siteName(siteId));
-    const name = answer === null ? '' : answer.trim();
-    if (!name || name === siteName(siteId)) return;
-    if (name.length > 100) { showToast('השם ארוך מדי', true); return; }
-    if (SITES.some(site => site.id !== siteId && itemNameKey(siteName(site.id)) === itemNameKey(name))) { showToast('כבר יש מחסן בשם הזה', true); return; }
-    trackWrite(database.ref(DB_ROOT + '/sites/' + siteId).set({ name })).then(() => showToast('שם המחסן עודכן')).catch(() => {});
+/* siteId יכול להיות גם HOME_TITLE_ID - הכותרת של מסך הבית */
+function openSiteModal(siteId) {
+    const isSite = siteId !== HOME_TITLE_ID;
+    editingSiteId = siteId;
+    setText('site-modal-title', isSite ? 'עריכת מחסן' : 'כותרת מסך הבית');
+    document.getElementById('site-name').value = isSite ? siteName(siteId) : homeTitle();
+    document.getElementById('site-kind-row').style.display = isSite ? '' : 'none';
+    if (isSite) document.getElementById('site-kind').value = siteKind(siteId);
+    document.getElementById('site-modal').classList.add('open');
 }
 
-function openVehicleModal(vehicleId, siteId) {
+function closeSiteModal() {
+    document.getElementById('site-modal').classList.remove('open');
+    editingSiteId = null;
+}
+
+function saveSite(event) {
+    event.preventDefault();
+    const siteId = editingSiteId;
+    const name = document.getElementById('site-name').value.trim();
+    if (!siteId || !name) { showToast('הכניסו שם', true); return; }
+    const record = { name };
+    if (siteId !== HOME_TITLE_ID) {
+        if (SITES.some(site => site.id !== siteId && itemNameKey(siteName(site.id)) === itemNameKey(name))) { showToast('כבר יש מחסן בשם הזה', true); return; }
+        record.kind = document.getElementById('site-kind').value;
+        if (record.kind === 'general' && getSiteVehicles(siteId).length) { showToast("רשומים במחסן הזה צ'. העבירו או מחקו אותם לפני השינוי.", true); return; }
+    }
+    closeSiteModal();
+    trackWrite(database.ref(DB_ROOT + '/sites/' + siteId).set(record)).then(() => showToast('נשמר')).catch(() => {});
+}
+
+function openVehicleModal(vehicleId, siteId, type) {
     const vehicle = vehicles[vehicleId];
     editingVehicleId = vehicle ? vehicleId : null;
     document.getElementById('vehicle-modal-title').textContent = vehicle ? "עריכת צ'" : "הוספת צ'";
     document.getElementById('vehicle-number').value = vehicle ? vehicle.number : '';
-    document.getElementById('vehicle-type').value = vehicle ? vehicle.type : 'vehicle';
-    document.getElementById('vehicle-site').innerHTML = SITES.map(site => '<option value="' + site.id + '">' + escapeHtml(siteName(site.id)) + '</option>').join('');
+    document.getElementById('vehicle-type').value = vehicle ? vehicle.type : type;
+    document.getElementById('vehicle-site').innerHTML = SITES.filter(site => siteKind(site.id) === 'vehicles').map(site => '<option value="' + site.id + '">' + escapeHtml(siteName(site.id)) + '</option>').join('');
     document.getElementById('vehicle-site').value = vehicle ? resolveSiteId(vehicle.siteId) : siteId;
     document.getElementById('vehicle-modal').classList.add('open');
 }
@@ -7001,7 +7115,7 @@ function deleteVehicle(vehicleId) {
     }
     if (!confirm("למחוק את צ' " + vehicle.number + '?')) return;
     trackWrite(database.ref(DB_ROOT + '/vehicles/' + vehicleId).remove())
-        .then(() => { showToast("הצ' נמחק"); location.hash = '#/site/' + resolveSiteId(vehicle.siteId); }).catch(() => {});
+        .then(() => { showToast("הצ' נמחק"); location.hash = '#/type/' + resolveSiteId(vehicle.siteId) + '/' + vehicle.type; }).catch(() => {});
 }
 
 /* ---------- מדפים ----------
