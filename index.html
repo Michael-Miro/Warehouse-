@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
-    <title>מחסן - גדוד 6910</title>
+    <title>מחסן - גדוד 556</title>
     <!-- Installable app (home screen) -->
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0E1B33">
@@ -4351,6 +4351,15 @@
         .edit-row .item-thumb { width: 60px; height: 60px; }
         .edit-row .edit-name { flex: 1; min-width: 0; overflow-wrap: anywhere; font-weight: 600; }
         .edit-row .edit-name .history-button { display: inline-block; margin-inline-end: 12px; font-weight: 400; font-size: 14px; }
+        [data-move] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; scroll-margin: 90px 0 170px; }
+        [data-move].is-moving { background: var(--brand-blue-wash); box-shadow: inset 0 0 0 2px var(--brand-blue); }
+        .move-bar { position: fixed; z-index: 900; inset-inline: 12px; bottom: 20px; max-width: 520px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--brand-blue); border-radius: 14px; background: var(--surface, #fff); color: var(--ink); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); }
+        .move-bar[hidden] { display: none; }
+        .move-bar:focus { outline: none; }
+        .move-bar strong { flex: 1 1 100%; overflow-wrap: anywhere; }
+        .move-bar button { flex: 1; min-height: 48px; justify-content: center; }
+        .move-bar button:disabled { opacity: 0.4; cursor: default; }
+        @media (max-width: 768px) { .move-bar { bottom: calc(76px + env(safe-area-inset-bottom, 0px)); } }
         .edit-row .qty-value { min-width: 32px; text-align: center; font-size: 19px; }
         .shelf { margin-bottom: 12px; border: 1px solid var(--border-soft); border-radius: 12px; background: var(--surface, #fff); color: var(--ink); overflow: hidden; }
         .shelf-header { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 56px; padding: 10px 16px; border: none; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
@@ -4679,7 +4688,7 @@
         <div class="login-box">
             <div class="login-logo-svg" aria-hidden="true"><svg class="icon"><use href="#icon-warehouse" /></svg></div>
             <h2>מחסן</h2>
-            <p class="login-subtitle">גדוד 6910</p>
+            <p class="login-subtitle">גדוד 556</p>
             <form id="login-form" onsubmit="handleLogin(event)">
                 <input type="email" id="login-email" placeholder="אימייל" aria-label="אימייל" required autocomplete="username" dir="ltr">
                 <input type="password" id="login-password" name="password" placeholder="סיסמה" aria-label="סיסמה" required autocomplete="current-password">
@@ -4694,7 +4703,7 @@
             <div class="header-content">
                 <div class="logo-svg" aria-hidden="true"><svg class="icon"><use href="#icon-warehouse" /></svg></div>
                 <div class="header-titles">
-                    <span class="header-unit">גדוד 6910</span>
+                    <span class="header-unit">גדוד 556</span>
                     <h1 id="header-title">מחסן</h1>
                 </div>
                 <div class="header-actions">
@@ -4735,6 +4744,13 @@
                     <input type="search" id="search-home" class="search-box" oninput="homeSearchTexts[this.scope] = this.value; renderHome()">
                 </div>
                 <div id="home-body"></div>
+                </div>
+                <div id="move-bar" class="move-bar" role="toolbar" aria-label="שינוי סדר" tabindex="-1" hidden>
+                    <strong id="move-name"></strong>
+                    <button type="button" class="import-button" id="move-up" onclick="moveSelectedRecord(-1)">▲ למעלה</button>
+                    <button type="button" class="import-button" id="move-down" onclick="moveSelectedRecord(1)">▼ למטה</button>
+                    <button type="button" class="import-button" id="move-duplicate" onclick="openDuplicateModal(moveSelection.id)">שכפול</button>
+                    <button type="button" class="add-button" onclick="closeMoveBar()">סיום</button>
                 </div>
             </div>
 
@@ -4934,7 +4950,7 @@
                 </div>
                 <div class="form-group" id="site-kind-row">
                     <label for="site-kind">מה יש במחסן</label>
-                    <select id="site-kind"><option value="general">רשימת פריטים, בלי צ'</option><option value="vehicles">נגררים וגוררים, עם צ'</option></select>
+                    <select id="site-kind"><option value="general">רשימת פריטים, בלי צ'</option><option value="vehicles">קרונות וקטרים, עם צ'</option></select>
                 </div>
                 <div class="form-footer">
                     <button type="submit" class="submit-button">שמירה</button>
@@ -4952,13 +4968,14 @@
                 <button type="button" class="close-button" onclick="closeVehicleModal()" aria-label="סגור">×</button>
             </div>
             <form onsubmit="saveVehicle(event)">
+                <p id="vehicle-duplicate-hint" class="import-summary"></p>
                 <div class="form-group">
                     <label for="vehicle-number">מספר צ'</label>
                     <input type="text" id="vehicle-number" inputmode="numeric" autocomplete="off" maxlength="30" required>
                 </div>
-                <div class="form-group">
+                <div class="form-group" id="vehicle-type-row">
                     <label for="vehicle-type">סוג</label>
-                    <select id="vehicle-type"><option value="cart">נגרר</option><option value="vehicle">גורר</option></select>
+                    <select id="vehicle-type"><option value="cart">קרון</option><option value="vehicle">קטר</option></select>
                 </div>
                 <div class="form-group">
                     <label for="vehicle-site">מחסן</label>
@@ -5060,7 +5077,7 @@
     <script>
 'use strict';
 /* ============================================================
-   מחסן - גדוד 6910
+   מחסן - גדוד 556
    אפליקציית ניהול מחסן. מבוססת על אפליקציית "פלוגה ב'" -
    אותו עיצוב, אותו פרויקט Firebase, אותו דפוס עבודה.
    ============================================================ */
@@ -5076,16 +5093,16 @@ const LOG_LIMIT = 200;                    // כמה רשומות יומן מוצ
 const LOG_LOAD_LIMIT = 1000;              // כמה רשומות אחרונות נטענות לחיפוש ולייצוא
 const NEW_CATEGORY_OPTION = '__new__';
 // שם וסוג שמנהל שינה נשמרים במסד הנתונים; אחרת אלה ברירות המחדל. פריט בלי siteId שייך למחסן הראשון.
-// kind: general - רשימת פריטים; vehicles - נגררים וגוררים, ובכל אחד רשימת צ'
+// kind: general - רשימת פריטים; vehicles - קרונות וקטרים, ובכל אחד רשימת צ'
 const SITES = [
     { id: 'regular', defaultName: 'מחסן ציוד כללי', defaultKind: 'general' },
-    { id: 'reserve', defaultName: 'מחסן 6910', defaultKind: 'vehicles' },
+    { id: 'reserve', defaultName: 'מחסן 556', defaultKind: 'vehicles' },
     { id: 'third', defaultName: 'מחסן 3', defaultKind: 'vehicles' }
 ];
 const HOME_TITLE_ID = 'home';              // sites/home/name - הכותרת של מסך הבית
 const DEFAULT_SITE_ID = SITES[0].id;
-const VEHICLE_TYPES = { cart: 'נגרר', vehicle: 'גורר' };
-const VEHICLE_TYPE_PLURALS = { cart: 'נגררים', vehicle: 'גוררים' };
+const VEHICLE_TYPES = { cart: 'קרון', vehicle: 'קטר' };
+const VEHICLE_TYPE_PLURALS = { cart: 'קרונות', vehicle: 'קטרים' };
 const DEFAULT_CATEGORIES = ['כללי', 'ציוד', 'מזון', 'ביגוד', 'חלפים', 'כלים'];
 
 const firebaseConfig = {
@@ -5112,6 +5129,8 @@ let logEntries = [];                      // [{...log}]
 let activeTab = 'home';
 let shelfSiteId = DEFAULT_SITE_ID;         // המחסן המוצג בלשונית "מדפים"
 let editingVehicleId = null;
+let duplicatedVehicleId = null;             // הקרון שממנו מעתיקים, כשהחלון פתוח לשכפול
+let moveSelection = null;                  // { kind: 'item' | 'vehicle', id, rowClass } - השורה שנבחרה בלחיצה ארוכה
 let editingSiteId = null;
 const homeSearchTexts = {};               // טקסט החיפוש של מסך הבית ושל כל מחסן
 let itemFilter = { text: '', category: '', sort: 'name', stock: '' };
@@ -5455,6 +5474,7 @@ function seedCategories() {
 
 /* ---------- לשוניות ---------- */
 function setTab(tabName) {
+    closeMoveBar();
     activeTab = tabName;
     document.querySelectorAll('.tab-button[data-tab]').forEach(btn => {
         const isActive = btn.dataset.tab === tabName;
@@ -5525,8 +5545,11 @@ function getItemPlace(item) {
 
 function placeLabel(item) {
     const place = getItemPlace(item);
-    return siteName(place.siteId) + ' · ' + (place.vehicleId
-        ? VEHICLE_TYPES[vehicles[place.vehicleId].type] + ' · ' + vehicleName(place.vehicleId) : place.location || 'כללי');
+    return place.vehicleId ? vehiclePlaceLabel(vehicles[place.vehicleId]) : siteName(place.siteId) + ' · ' + (place.location || 'כללי');
+}
+
+function vehiclePlaceLabel(vehicle) {
+    return siteName(resolveSiteId(vehicle.siteId)) + ' · ' + VEHICLE_TYPES[vehicle.type] + " · צ' " + vehicle.number;
 }
 
 function comparePlaces(first, second) {
@@ -5544,10 +5567,10 @@ function isSamePlace(first, second) {
         : first.siteId === second.siteId && itemNameKey(first.location) === itemNameKey(second.location);
 }
 
-/* השדות שנשמרים ברשומה; null מוחק שדה שלא רלוונטי למקום */
+/* השדות שנשמרים ברשומה; null מוחק שדה שלא רלוונטי למקום. במקום חדש הפריט נכנס לסוף הרשימה */
 function placeFields(place) {
-    return place.vehicleId ? { siteId: null, vehicleId: place.vehicleId, location: '' }
-        : { siteId: place.siteId, vehicleId: null, location: place.location || '' };
+    return place.vehicleId ? { siteId: null, vehicleId: place.vehicleId, location: '', order: null }
+        : { siteId: place.siteId, vehicleId: null, location: place.location || '', order: null };
 }
 
 let itemGroupsCache = { source: null, groups: [] };
@@ -5904,13 +5927,14 @@ function applyCustomDelta(itemId, direction) {
 }
 
 /* מוסיף רשומת יומן לאוסף עדכונים, כך שהיומן והשינוי עצמו נשמרים יחד.
-   placedItem - רק כשהמקום משתנה או שהפריט עוד לא קיים; אחרת נרשם המקום הנוכחי שלו */
-function addLogEntry(updates, itemId, itemName, delta, quantityAfter, note, placedItem) {
+   placedItem - רק כשהמקום משתנה או שהפריט עוד לא קיים; אחרת נרשם המקום הנוכחי שלו.
+   placeText - שם המקום עצמו, כשהצ' עוד לא נשמר */
+function addLogEntry(updates, itemId, itemName, delta, quantityAfter, note, placedItem, placeText) {
     const itemAtPlace = placedItem || items[itemId];
     const logKey = database.ref(DB_ROOT + '/log').push().key;
     updates[DB_ROOT + '/log/' + logKey] = {
         itemId, itemName, uid: currentUser.uid, userName: currentUser.name,
-        delta, quantityAfter, note: note || '', place: itemAtPlace ? placeLabel(itemAtPlace) : '', timestamp: Date.now()
+        delta, quantityAfter, note: note || '', place: placeText || (itemAtPlace ? placeLabel(itemAtPlace) : ''), timestamp: Date.now()
     };
 }
 
@@ -6277,6 +6301,7 @@ function saveItemChanges(itemId, original, fields, quantity, photo, thumb) {
         const records = group ? group.records : [{ id: itemId }];
         if (['siteId', 'vehicleId', 'location'].some(key => key in changedFields)) {
             const newPlace = placeFields(fields);
+            if (!('siteId' in changedFields) && !('vehicleId' in changedFields)) delete newPlace.order;   // רק המדף השתנה
             Object.keys(newPlace).forEach(key => { updates[DB_ROOT + '/items/' + itemId + '/' + key] = newPlace[key]; });
             addLogEntry(updates, itemId, fields.name, 0, ((items[itemId] || original).quantity) || 0, 'הועבר מ: ' + placeLabel(original), fields);
         }
@@ -6834,7 +6859,7 @@ function clearItemFilters() {
     renderItems();
 }
 
-/* ---------- מסך הבית: מחסנים ← נגרר או גורר ← רשימת צ' ← תכולה ----------
+/* ---------- מסך הבית: מחסנים ← קרון או קטר ← רשימת צ' ← תכולה ----------
    המסך הנוכחי נשמר בכתובת (#/site/…, #/type/…, #/general/…, #/vehicle/…), כך שכפתור "חזרה" של הטלפון עובד. */
 function readHomeView() {
     const [, view, id, type] = location.hash.split('/');
@@ -6857,10 +6882,17 @@ function showCurrentPlace() {
     window.scrollTo(0, 0);
 }
 
+/* סדר ידני (order) קודם; מה שעוד לא סודר בא אחריו, לפי המיון הרגיל */
+function compareOrder(first, second) {
+    const orderOf = record => typeof record.order === 'number' ? record.order : Infinity;
+    return orderOf(first) === orderOf(second) ? 0 : orderOf(first) - orderOf(second);
+}
+
+/* הסדר הידני נקבע בנפרד לקרונות ולקטרים, ולכן פועל רק ברשימה של סוג אחד */
 function getSiteVehicles(siteId, type) {
     return Object.entries(vehicles).map(([id, vehicle]) => Object.assign({ id }, vehicle))
         .filter(vehicle => resolveSiteId(vehicle.siteId) === siteId && (!type || vehicle.type === type))
-        .sort((a, b) => String(a.number).localeCompare(String(b.number), 'he', { numeric: true }));
+        .sort((a, b) => (type ? compareOrder(a, b) : 0) || String(a.number).localeCompare(String(b.number), 'he', { numeric: true }));
 }
 
 function findVehicleByNumber(number) {
@@ -6874,7 +6906,7 @@ function getPlaceRecords(siteId, vehicleId) {
     return Object.entries(items).map(([id, item]) => Object.assign({ id }, item)).filter(item => {
         const place = getItemPlace(item);
         return place.vehicleId === vehicleId && (vehicleId || place.siteId === siteId);
-    }).sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'he') || comparePlaces(a, b));
+    }).sort((a, b) => compareOrder(a, b) || String(a.name || '').localeCompare(String(b.name || ''), 'he') || comparePlaces(a, b));
 }
 
 function countText(count, single, plural) {
@@ -6909,7 +6941,7 @@ function renderHome() {
         ? buildPlaceHtml(resolveSiteId(vehicles[homeView.vehicleId].siteId), homeView.vehicleId, '')
         : '<a class="back-link" href="#">› למסך הבית</a><p class="empty-state">הצ\' הזה כבר לא רשום במערכת.</p>';
     else html = buildSitesHtml(searchText);
-    if (content.renderedHtml === html) return;
+    if (content.renderedHtml === html) { showMoveBar(); return; }
     const focusedKey = content.contains(document.activeElement) ? document.activeElement.dataset.key : '';
     // מה שלפני הסימן מוצג מעל שורת החיפוש. השורה עצמה לא נבנית מחדש, כדי לא להפריע להקלדה
     const [head, body] = html.includes(SEARCH_MARK) ? html.split(SEARCH_MARK) : ['', html];
@@ -6920,10 +6952,110 @@ function renderHome() {
         const sameControl = Array.from(content.querySelectorAll('[data-key]')).find(element => element.dataset.key === focusedKey);
         if (sameControl) sameControl.focus({ preventScroll: true });
     }
+    showMoveBar();
 }
 
-function buildPlaceLink(href, iconName, title, details, count) {
-    return '<a class="place-link" href="' + href + '"><svg class="icon" aria-hidden="true"><use href="#' + iconName + '" /></svg>' +
+/* ---------- שינוי סדר בלחיצה ארוכה (מנהל) ----------
+   שורה שאפשר להזיז מסומנת ב-data-move="item:ID" או "vehicle:ID". הסדר נשמר בשדה order ומשותף לכל המשתמשים. */
+function moveAttribute(kind, id) {
+    return currentUser.role === 'admin' ? ' data-move="' + kind + ':' + id + '" draggable="false"' : '';
+}
+
+/* כל הרשימה שהרשומה שייכת אליה, לפי הסדר המוצג */
+function getMoveList(selection) {
+    const record = selection && (selection.kind === 'vehicle' ? vehicles : items)[selection.id];
+    if (!record) return [];
+    if (selection.kind === 'vehicle') return getSiteVehicles(resolveSiteId(record.siteId), record.type);
+    const place = getItemPlace(record);
+    return getPlaceRecords(place.siteId, place.vehicleId);
+}
+
+function findMoveRow() {
+    return moveSelection && Array.from(document.querySelectorAll('#home-body .' + moveSelection.rowClass))
+        .find(row => row.dataset.move === moveSelection.kind + ':' + moveSelection.id);
+}
+
+function showMoveBar() {
+    const row = findMoveRow();
+    if (moveSelection && !row) moveSelection = null;   // נמחקה או הועברה בינתיים
+    document.querySelectorAll('#home-body [data-move]').forEach(element => element.classList.toggle('is-moving', element === row));
+    document.getElementById('move-bar').hidden = !row;
+    if (!row) return;
+    const { kind, id } = moveSelection;
+    const moveList = getMoveList(moveSelection);
+    const position = moveList.findIndex(record => record.id === id);
+    setText('move-name', kind === 'vehicle' ? vehicleName(id) : items[id].name);
+    document.getElementById('move-up').disabled = position <= 0;
+    document.getElementById('move-down').disabled = position >= moveList.length - 1;
+    document.getElementById('move-duplicate').style.display = kind === 'vehicle' && vehicles[id].type === 'cart' ? '' : 'none';
+}
+
+function openMoveBar(row) {
+    const [kind, id] = row.dataset.move.split(':');
+    moveSelection = { kind, id, rowClass: row.classList[0] };
+    showMoveBar();
+    document.getElementById('move-bar').focus({ preventScroll: true });
+}
+
+function closeMoveBar() {
+    moveSelection = null;
+    showMoveBar();
+}
+
+function moveSelectedRecord(direction) {
+    const moveList = getMoveList(moveSelection);
+    const position = moveList.findIndex(record => record.id === moveSelection.id);
+    const newPosition = position + direction;
+    if (position < 0 || newPosition < 0 || newPosition >= moveList.length) return;
+    moveList.splice(newPosition, 0, moveList.splice(position, 1)[0]);
+    const branch = DB_ROOT + (moveSelection.kind === 'vehicle' ? '/vehicles/' : '/items/');
+    const updates = {};
+    moveList.forEach((record, index) => { if (record.order !== index) updates[branch + record.id + '/order'] = index; });
+    trackWrite(database.ref().update(updates)).catch(() => {});
+    const row = findMoveRow();
+    if (row) row.scrollIntoView({ block: 'nearest' });
+}
+
+const LONG_PRESS_MS = 500;
+const LONG_PRESS_MAX_MOVE = 10;            // תזוזה גדולה יותר היא גלילה, לא לחיצה ארוכה
+function watchLongPress() {
+    const content = document.getElementById('home-content');
+    let pressTimer = null, pressStart = null, ignoreClick = false;
+    const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
+    // כפתורי הכמות, העריכה והמחיקה פועלים כרגיל גם בלחיצה ממושכת
+    const findRow = event => event.target.closest('.qty-btn, .history-button') ? null : event.target.closest('[data-move]');
+    content.addEventListener('pointerdown', event => {
+        cancelPress();
+        ignoreClick = false;
+        const row = findRow(event);
+        if (!row || !event.isPrimary || event.button !== 0) return;
+        pressStart = { x: event.clientX, y: event.clientY };
+        pressTimer = setTimeout(() => { ignoreClick = true; if (row.isConnected) openMoveBar(row); }, LONG_PRESS_MS);
+    });
+    content.addEventListener('pointermove', event => {
+        if (pressTimer && Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > LONG_PRESS_MAX_MOVE) cancelPress();
+    });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(name => content.addEventListener(name, cancelPress));
+    // לחיצה ארוכה באנדרואיד, קליק ימני, או מקש התפריט במקלדת
+    content.addEventListener('contextmenu', event => {
+        const row = findRow(event);
+        if (!row) return;
+        event.preventDefault();
+        if (pressTimer) { cancelPress(); ignoreClick = true; }
+        openMoveBar(row);
+    });
+    // שחרור האצבע אחרי לחיצה ארוכה לא פותח את השורה
+    content.addEventListener('click', event => {
+        if (!ignoreClick || event.detail === 0) return;
+        ignoreClick = false;
+        event.preventDefault();
+        event.stopPropagation();
+    }, true);
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && moveSelection) closeMoveBar(); });
+}
+
+function buildPlaceLink(href, iconName, title, details, count, attributes) {
+    return '<a class="place-link" href="' + href + '"' + (attributes || '') + '><svg class="icon" aria-hidden="true"><use href="#' + iconName + '" /></svg>' +
         '<span class="place-link-text"><strong>' + escapeHtml(title) + '</strong><small>' + escapeHtml(details) + '</small></span>' +
         (count === undefined ? '' : '<span class="place-link-count">' + count + '</span>') + '</a>';
 }
@@ -6962,7 +7094,7 @@ function placeHref(item) {
 function buildHomeSearchHtml(searchText, siteId) {
     const foundVehicles = SITES.filter(site => !siteId || site.id === siteId).flatMap(site => getSiteVehicles(site.id)).filter(vehicle => matchesSearch(searchText,
         ["צ'", vehicle.number, String(vehicle.number).replace(/\D/g, ''), VEHICLE_TYPES[vehicle.type], VEHICLE_TYPE_PLURALS[vehicle.type], siteName(resolveSiteId(vehicle.siteId))]));
-    // אפשר לצרף מקום לחיפוש ("ג'ק נגרר"), אבל לפחות מילה אחת צריכה להתאים לפריט עצמו
+    // אפשר לצרף מקום לחיפוש ("ג'ק קרון"), אבל לפחות מילה אחת צריכה להתאים לפריט עצמו
     const words = normalizeSearchText(searchText).split(/\s+/).filter(Boolean);
     const foundGroups = getItemGroups().map(group => {
         const itemFields = [group.name, group.category];
@@ -6980,7 +7112,7 @@ function buildHomeSearchHtml(searchText, siteId) {
                 placeLabel(record), '', Number(record.quantity) || 0)).join('') + '</section>').join('') : '');
 }
 
-/* מחסן עם צ': בחירה בין נגרר לגורר. פריטים כלליים מוצגים רק אם יש כאלה */
+/* מחסן עם צ': בחירה בין קרון לקטר. פריטים כלליים מוצגים רק אם יש כאלה */
 function buildSiteHtml(siteId, searchText) {
     const generalCount = getPlaceRecords(siteId, '').length;
     return '<a class="back-link" href="#">› כל המחסנים</a>' +
@@ -6998,7 +7130,7 @@ function buildTypeHtml(siteId, type) {
         '<div class="home-title"><h2>' + VEHICLE_TYPE_PLURALS[type] + '<small>' + escapeHtml(siteName(siteId)) + '</small></h2>' +
             (isAdmin ? '<button type="button" class="add-button" onclick="openVehicleModal(\'\', \'' + siteId + '\', \'' + type + '\')">+ הוסף צ\'</button>' : '') + '</div>' +
         (typeVehicles.map(vehicle => buildPlaceLink('#/vehicle/' + vehicle.id, vehicleIcon(vehicle), vehicleName(vehicle.id),
-            countText(getPlaceRecords(siteId, vehicle.id).length, 'פריט אחד', 'פריטים'))).join('') ||
+            countText(getPlaceRecords(siteId, vehicle.id).length, 'פריט אחד', 'פריטים'), undefined, moveAttribute('vehicle', vehicle.id))).join('') ||
             '<p class="empty-state">אין כאן צ\' עדיין.' + (isAdmin ? ' הוסיפו את הראשון בכפתור למעלה.' : ' מנהל יכול להוסיף.') + '</p>');
 }
 
@@ -7010,7 +7142,9 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
     const title = vehicleId ? vehicleName(vehicleId) : isWholeSite ? siteName(siteId) : 'פריטים כלליים';
     const subtitle = (vehicleId ? VEHICLE_TYPES[vehicles[vehicleId].type] + ' · ' : '') + (isWholeSite ? countText(records.length, 'פריט אחד', 'פריטים') : siteName(siteId));
     const backLink = isWholeSite ? ['#', 'כל המחסנים'] : vehicleId ? ['#/type/' + siteId + '/' + vehicles[vehicleId].type, VEHICLE_TYPE_PLURALS[vehicles[vehicleId].type] + ' · ' + siteName(siteId)] : ['#/site/' + siteId, siteName(siteId)];
-    const contents = records.map(record => '<li class="content-row"><span>' + escapeHtml(record.name) +
+    // בתוצאות חיפוש חסרות שורות, ולכן אין בהן שינוי סדר
+    const rowAttribute = record => searchText ? '' : moveAttribute('item', record.id);
+    const contents = records.map(record => '<li class="content-row"' + rowAttribute(record) + '><span>' + escapeHtml(record.name) +
         (record.location && !vehicleId ? ' <small>' + escapeHtml(record.location) + '</small>' : '') + '</span>' +
         ((Number(record.quantity) || 0) > 0 ? '' : '<span class="status-badge status-out">חסר</span>') +
         '<b>' + (Number(record.quantity) || 0) + '</b></li>').join('');
@@ -7018,7 +7152,7 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
         const group = findItemGroup(record.id);
         const name = escapeHtml(record.name);
         const quantityButton = (delta, sign, label) => '<button type="button" class="qty-btn" data-key="' + record.id + delta + '" onclick="changeQuantity(\'' + record.id + '\', ' + delta + ')" aria-label="' + label + ' ' + name + '">' + sign + '</button>';
-        return '<div class="edit-row">' +
+        return '<div class="edit-row"' + rowAttribute(record) + '>' +
             '<button type="button" class="edit-photo" data-key="' + record.id + 'photo" onclick="showItemCard(\'' + record.id + '\')" aria-label="פתיחת ' + name + '">' +
                 (group.thumb ? '<img class="item-thumb" src="' + escapeHtml(group.thumb) + '" alt="">'
                     : '<span class="item-thumb"><svg class="icon" aria-hidden="true"><use href="#icon-box" /></svg></span>') + '</button>' +
@@ -7031,6 +7165,7 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
         '<div class="home-title"><h2>' + escapeHtml(title) + '<small>' + escapeHtml(subtitle) + '</small></h2>' +
             '<button type="button" class="add-button" onclick="openItemModal(null, { siteId: \'' + siteId + '\', vehicleId: \'' + vehicleId + '\' })">+ הוסף פריט</button>' +
             (isAdmin && vehicleId ? '<button type="button" class="import-button" onclick="openVehicleModal(\'' + vehicleId + '\')">עריכת הצ\'</button>' +
+                (vehicles[vehicleId].type === 'cart' ? '<button type="button" class="import-button" onclick="openDuplicateModal(\'' + vehicleId + '\')">שכפול הקרון</button>' : '') +
                 '<button type="button" class="btn-delete" onclick="deleteVehicle(\'' + vehicleId + '\')">מחיקת הצ\'</button>' : '') + (isWholeSite ? buildRenameButton(siteId, siteName(siteId)) : '') + '</div>' + (isWholeSite ? SEARCH_MARK : '') +
         (records.length && isWholeSite ? '<div class="home-panel">' + editRows + '</div>'
             : records.length ? '<h2 class="home-section">מה יש בפנים</h2><ul class="home-panel" style="padding:0">' + contents + '</ul>' +
@@ -7078,12 +7213,36 @@ function openVehicleModal(vehicleId, siteId, type) {
     document.getElementById('vehicle-type').value = vehicle ? vehicle.type : type;
     document.getElementById('vehicle-site').innerHTML = SITES.filter(site => siteKind(site.id) === 'vehicles').map(site => '<option value="' + site.id + '">' + escapeHtml(siteName(site.id)) + '</option>').join('');
     document.getElementById('vehicle-site').value = vehicle ? resolveSiteId(vehicle.siteId) : siteId;
+    showDuplicateHint(null);
     document.getElementById('vehicle-modal').classList.add('open');
+}
+
+/* קרון חדש עם אותה רשימת ציוד ואותן כמויות; חסר רק מספר צ' */
+function openDuplicateModal(vehicleId) {
+    const vehicle = vehicles[vehicleId];
+    if (!vehicle) return;
+    closeMoveBar();
+    openVehicleModal('', resolveSiteId(vehicle.siteId), vehicle.type);
+    showDuplicateHint(vehicleId);
+    document.getElementById('vehicle-number').focus();
+}
+
+function showDuplicateHint(vehicleId) {
+    duplicatedVehicleId = vehicleId;
+    document.getElementById('vehicle-type-row').style.display = vehicleId ? 'none' : '';
+    document.getElementById('vehicle-duplicate-hint').style.display = vehicleId ? '' : 'none';
+    if (!vehicleId) return;
+    const recordCount = getPlaceRecords('', vehicleId).length;
+    setText('vehicle-modal-title', 'שכפול ' + vehicleName(vehicleId));
+    setText('vehicle-duplicate-hint', recordCount
+        ? 'לקרון החדש יועתקו ' + countText(recordCount, 'פריט אחד', 'פריטים') + ' עם אותן כמויות, והן יתווספו לסך הכול במלאי.'
+        : 'אין ציוד בקרון הזה, ולכן ייווצר קרון ריק.');
 }
 
 function closeVehicleModal() {
     document.getElementById('vehicle-modal').classList.remove('open');
     editingVehicleId = null;
+    duplicatedVehicleId = null;
 }
 
 function saveVehicle(event) {
@@ -7099,10 +7258,34 @@ function saveVehicle(event) {
     const vehicleId = editingVehicleId || database.ref(DB_ROOT + '/vehicles').push().key;
     const record = { number, type: document.getElementById('vehicle-type').value, siteId: document.getElementById('vehicle-site').value };
     if (!isEditing) record.createdAt = Date.now();
+    const previous = vehicles[vehicleId];
+    if (previous && (previous.type !== record.type || resolveSiteId(previous.siteId) !== record.siteId)) record.order = null;   // רשימה אחרת - לסוף
+    if (duplicatedVehicleId) { duplicateVehicle(duplicatedVehicleId, vehicleId, record); return; }
     // החלון נסגר מיד כדי שלחיצה כפולה לא תיצור צ' פעמיים
     closeVehicleModal();
     trackWrite(database.ref(DB_ROOT + '/vehicles/' + vehicleId).update(record))
         .then(() => showToast(isEditing ? "הצ' עודכן" : "הצ' נוסף")).catch(() => {});
+}
+
+/* הקרון, הציוד שלו והיומן נשמרים בעדכון אחד. התמונה משותפת לכל הפריטים באותו שם, ולכן לא מועתקת */
+function duplicateVehicle(sourceId, vehicleId, record) {
+    const source = vehicles[sourceId];
+    if (!source) { closeVehicleModal(); showToast('הקרון המקורי כבר לא רשום במערכת', true); return; }
+    record.type = source.type;
+    const updates = {};
+    updates[DB_ROOT + '/vehicles/' + vehicleId] = record;
+    getPlaceRecords('', sourceId).forEach(item => {
+        const itemId = database.ref(DB_ROOT + '/items').push().key;
+        const quantity = Number(item.quantity) || 0;
+        updates[DB_ROOT + '/items/' + itemId] = {
+            name: item.name, category: itemCategory(item), quantity, minQuantity: Number(item.minQuantity) || 0, location: '', vehicleId,
+            order: typeof item.order === 'number' ? item.order : null, createdAt: record.createdAt, updatedAt: record.createdAt
+        };
+        addLogEntry(updates, itemId, item.name, quantity, quantity, "שוכפל מצ' " + source.number, null, vehiclePlaceLabel(record));
+    });
+    closeVehicleModal();
+    trackWrite(database.ref().update(updates))
+        .then(() => { showToast('הקרון שוכפל'); location.hash = '#/vehicle/' + vehicleId; }).catch(() => {});
 }
 
 function deleteVehicle(vehicleId) {
@@ -7321,6 +7504,7 @@ window.addEventListener('beforeunload', event => {
     if (syncState.pendingWrites > 0) { event.preventDefault(); event.returnValue = ''; }
 });
 
+watchLongPress();
 window.addEventListener('popstate', showCurrentPlace);
 window.addEventListener('hashchange', showCurrentPlace);
 
