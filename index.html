@@ -5132,7 +5132,7 @@ let logEntries = [];                      // [{...log}]
 let activeTab = 'home';
 let shelfSiteId = DEFAULT_SITE_ID;         // המחסן המוצג בלשונית "מדפים"
 let editingVehicleId = null;
-let duplicatedVehicleId = null;             // הקרון שממנו מעתיקים, כשהחלון פתוח לשכפול
+let duplicatedVehicleId = null;             // הצ' שממנו מעתיקים, כשהחלון פתוח לשכפול
 let moveSelection = null;                  // { kind: 'item' | 'vehicle', id, rowClass } - השורה שנבחרה בלחיצה ארוכה
 let editingSiteId = null;
 const homeSearchTexts = {};               // טקסט החיפוש של מסך הבית ושל כל מחסן
@@ -7003,7 +7003,7 @@ function showMoveBar() {
     setText('move-name', kind === 'vehicle' ? vehicleName(id) : items[id].name);
     document.getElementById('move-up').disabled = position <= 0;
     document.getElementById('move-down').disabled = position >= moveList.length - 1;
-    document.getElementById('move-duplicate').style.display = kind === 'vehicle' && vehicles[id].type === 'cart' ? '' : 'none';
+    document.getElementById('move-duplicate').style.display = kind === 'vehicle' ? '' : 'none';
 }
 
 function openMoveBar(row) {
@@ -7279,7 +7279,7 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
         '<div class="home-title"><h2>' + escapeHtml(title) + '<small>' + escapeHtml(subtitle) + '</small></h2>' +
             '<button type="button" class="add-button" onclick="openItemModal(null, { siteId: \'' + siteId + '\', vehicleId: \'' + vehicleId + '\' })">+ הוסף פריט</button>' +
             (isAdmin && vehicleId ? '<button type="button" class="import-button" onclick="openVehicleModal(\'' + vehicleId + '\')">עריכת הצ\'</button>' +
-                (vehicles[vehicleId].type === 'cart' ? '<button type="button" class="import-button" onclick="openDuplicateModal(\'' + vehicleId + '\')">שכפול הקרון</button>' : '') +
+                '<button type="button" class="import-button" onclick="openDuplicateModal(\'' + vehicleId + '\')">שכפול ה' + VEHICLE_TYPES[vehicles[vehicleId].type] + '</button>' +
                 '<button type="button" class="btn-delete" onclick="deleteVehicle(\'' + vehicleId + '\')">מחיקת הצ\'</button>' : '') + (isWholeSite ? buildRenameButton(siteId, siteName(siteId)) : '') + '</div>' + (isWholeSite ? SEARCH_MARK : '') +
         (records.length && isWholeSite ? '<div class="home-panel">' + editRows + '</div>'
             : records.length ? '<h2 class="home-section">מה יש בפנים</h2><ul class="home-panel" style="padding:0">' + contents + '</ul>' +
@@ -7331,7 +7331,7 @@ function openVehicleModal(vehicleId, siteId, type) {
     document.getElementById('vehicle-modal').classList.add('open');
 }
 
-/* קרון חדש עם אותה רשימת ציוד ואותן כמויות; חסר רק מספר צ' */
+/* קרון או קטר חדש עם אותה רשימת ציוד ואותן כמויות; חסר רק מספר צ' */
 function openDuplicateModal(vehicleId) {
     const vehicle = vehicles[vehicleId];
     if (!vehicle) return;
@@ -7347,10 +7347,11 @@ function showDuplicateHint(vehicleId) {
     document.getElementById('vehicle-duplicate-hint').style.display = vehicleId ? '' : 'none';
     if (!vehicleId) return;
     const recordCount = getPlaceRecords('', vehicleId).length;
-    setText('vehicle-modal-title', 'שכפול ' + vehicleName(vehicleId));
+    const typeName = VEHICLE_TYPES[vehicles[vehicleId].type];
+    setText('vehicle-modal-title', 'שכפול ' + typeName + ' ' + vehicleName(vehicleId));
     setText('vehicle-duplicate-hint', recordCount
-        ? 'לקרון החדש יועתקו ' + countText(recordCount, 'פריט אחד', 'פריטים') + ' עם אותן כמויות, והן יתווספו לסך הכול במלאי.'
-        : 'אין ציוד בקרון הזה, ולכן ייווצר קרון ריק.');
+        ? 'ל' + typeName + ' החדש יועתקו ' + countText(recordCount, 'פריט אחד', 'פריטים') + ' עם אותן כמויות, והן יתווספו לסך הכול במלאי.'
+        : 'אין ציוד ב' + typeName + ' הזה, ולכן ייווצר ' + typeName + ' ריק.');
 }
 
 function closeVehicleModal() {
@@ -7383,10 +7384,10 @@ function saveVehicle(event) {
         .then(() => showToast(isEditing ? "הצ' עודכן" : "הצ' נוסף")).catch(() => {});
 }
 
-/* הקרון, הציוד שלו והיומן נשמרים בעדכון אחד. התמונה משותפת לכל הפריטים באותו שם, ולכן לא מועתקת */
+/* הצ', הציוד שלו והיומן נשמרים בעדכון אחד. התמונה משותפת לכל הפריטים באותו שם, ולכן לא מועתקת */
 function duplicateVehicle(sourceId, vehicleId, record) {
     const source = vehicles[sourceId];
-    if (!source) { closeVehicleModal(); showToast('הקרון המקורי כבר לא רשום במערכת', true); return; }
+    if (!source) { closeVehicleModal(); showToast("הצ' המקורי כבר לא רשום במערכת", true); return; }
     record.type = source.type;
     const updates = {};
     updates[DB_ROOT + '/vehicles/' + vehicleId] = record;
@@ -7401,7 +7402,7 @@ function duplicateVehicle(sourceId, vehicleId, record) {
     });
     closeVehicleModal();
     trackWrite(database.ref().update(updates))
-        .then(() => { showToast('הקרון שוכפל'); location.hash = '#/vehicle/' + vehicleId; }).catch(() => {});
+        .then(() => { showToast('ה' + VEHICLE_TYPES[record.type] + ' שוכפל'); location.hash = '#/vehicle/' + vehicleId; }).catch(() => {});
 }
 
 function deleteVehicle(vehicleId) {
