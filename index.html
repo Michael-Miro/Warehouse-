@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, interactive-widget=resizes-content">
-    <title>מחסן - גדוד 556</title>
+    <title>מחסן - 556</title>
     <!-- Installable app (home screen) -->
     <link rel="manifest" href="manifest.webmanifest">
     <meta name="theme-color" content="#0E1B33">
@@ -4353,6 +4353,9 @@
         .edit-row .edit-name .history-button { display: inline-block; margin-inline-end: 12px; font-weight: 400; font-size: 14px; }
         [data-move] { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; scroll-margin: 90px 0 170px; }
         [data-move].is-moving { background: var(--brand-blue-wash); box-shadow: inset 0 0 0 2px var(--brand-blue); }
+        [data-move].is-dragging { position: relative; z-index: 5; opacity: 0.95; background: var(--surface, #fff); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3), inset 0 0 0 2px var(--brand-blue); cursor: grabbing; }
+        .is-sorting [data-move]:not(.is-dragging) { transition: transform 0.15s; }
+        @media (prefers-reduced-motion: reduce) { .is-sorting [data-move]:not(.is-dragging) { transition: none; } }
         .move-bar { position: fixed; z-index: 900; inset-inline: 12px; bottom: 20px; max-width: 520px; margin: 0 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 12px; border: 1px solid var(--brand-blue); border-radius: 14px; background: var(--surface, #fff); color: var(--ink); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.28); }
         .move-bar[hidden] { display: none; }
         .move-bar:focus { outline: none; }
@@ -4688,7 +4691,7 @@
         <div class="login-box">
             <div class="login-logo-svg" aria-hidden="true"><svg class="icon"><use href="#icon-warehouse" /></svg></div>
             <h2>מחסן</h2>
-            <p class="login-subtitle">גדוד 556</p>
+            <p class="login-subtitle">556</p>
             <form id="login-form" onsubmit="handleLogin(event)">
                 <input type="email" id="login-email" placeholder="אימייל" aria-label="אימייל" required autocomplete="username" dir="ltr">
                 <input type="password" id="login-password" name="password" placeholder="סיסמה" aria-label="סיסמה" required autocomplete="current-password">
@@ -4703,7 +4706,7 @@
             <div class="header-content">
                 <div class="logo-svg" aria-hidden="true"><svg class="icon"><use href="#icon-warehouse" /></svg></div>
                 <div class="header-titles">
-                    <span class="header-unit">גדוד 556</span>
+                    <span class="header-unit">556</span>
                     <h1 id="header-title">מחסן</h1>
                 </div>
                 <div class="header-actions">
@@ -4970,8 +4973,8 @@
             <form onsubmit="saveVehicle(event)">
                 <p id="vehicle-duplicate-hint" class="import-summary"></p>
                 <div class="form-group">
-                    <label for="vehicle-number">מספר צ'</label>
-                    <input type="text" id="vehicle-number" inputmode="numeric" autocomplete="off" maxlength="30" required>
+                    <label for="vehicle-number">צ' (מספר או שם)</label>
+                    <input type="text" id="vehicle-number" autocomplete="off" maxlength="30" required>
                 </div>
                 <div class="form-group" id="vehicle-type-row">
                     <label for="vehicle-type">סוג</label>
@@ -5077,7 +5080,7 @@
     <script>
 'use strict';
 /* ============================================================
-   מחסן - גדוד 556
+   מחסן - 556
    אפליקציית ניהול מחסן. מבוססת על אפליקציית "פלוגה ב'" -
    אותו עיצוב, אותו פרויקט Firebase, אותו דפוס עבודה.
    ============================================================ */
@@ -6644,6 +6647,7 @@ function exportToExcel() {
         'כמות מינימום': item.minQuantity || 0,
         'מחסן': siteName(getItemPlace(item).siteId),
         "צ'": item.vehicleId && vehicles[item.vehicleId] ? vehicles[item.vehicleId].number : '',
+        'סוג': item.vehicleId && vehicles[item.vehicleId] ? VEHICLE_TYPES[vehicles[item.vehicleId].type] : '',
         'מיקום': getItemPlace(item).location,
         'סטטוס': item.status
     }));
@@ -6701,7 +6705,8 @@ const IMPORT_COLUMNS = {
     minQuantity: ['כמות מינימום', 'מינימום', 'minQuantity'],
     location: ['מיקום', 'location'],
     site: ['מחסן', 'site'],
-    vehicle: ["צ'", 'צ׳', 'צ', 'vehicle']
+    vehicle: ["צ'", 'צ׳', 'צ', 'vehicle'],
+    vehicleType: ['סוג', 'type']
 };
 
 /* משווה את הקובץ למלאי ומחזיר מה ישתנה, בלי לשמור כלום.
@@ -6733,11 +6738,15 @@ function buildImportPlan(rows) {
     // בלי עמודות מחסן וצ' (קובץ ישן) השורה שייכת לפריטים הכלליים של המחסן הראשון
     parsedRows.forEach(row => {
         const site = SITES.find(candidate => normalizeName(siteName(candidate.id)) === normalizeName(row.site));
-        const vehicle = row.vehicle ? findVehicleByNumber(row.vehicle) : null;
+        const type = Object.keys(VEHICLE_TYPES).find(candidate => normalizeName(VEHICLE_TYPES[candidate]) === normalizeName(row.vehicleType));
+        const sameNumber = row.vehicle ? findVehiclesByNumber(row.vehicle) : [];
+        const matches = sameNumber.filter(candidate => (!site || resolveSiteId(candidate.siteId) === site.id) && (!row.vehicleType || candidate.type === type));
+        const vehicle = matches.length === 1 ? matches[0] : null;
         row.hasPlace = !!(row.site || row.vehicle);
         row.problem = row.site && !site ? 'המחסן "' + row.site + '" לא קיים'
-            : row.vehicle && !vehicle ? "צ' " + row.vehicle + ' לא רשום במערכת'
-            : site && vehicle && resolveSiteId(vehicle.siteId) !== site.id ? "צ' " + row.vehicle + ' לא נמצא ב"' + row.site + '"' : '';
+            : row.vehicle && !sameNumber.length ? "צ' " + row.vehicle + ' לא רשום במערכת'
+            : row.vehicle && !matches.length ? [row.vehicleType, "צ' " + row.vehicle].filter(Boolean).join(' ') + ' לא נמצא' + (row.site ? ' ב"' + row.site + '"' : '')
+            : matches.length > 1 ? "יש כמה צ' " + row.vehicle + '. מלאו בשורה גם מחסן וגם סוג (קטר או קרון)' : '';
         row.siteId = vehicle ? resolveSiteId(vehicle.siteId) : site ? site.id : DEFAULT_SITE_ID;
         row.vehicleId = vehicle ? vehicle.id : '';
         if (vehicle) row.location = '';
@@ -6895,10 +6904,16 @@ function getSiteVehicles(siteId, type) {
         .sort((a, b) => (type ? compareOrder(a, b) : 0) || String(a.number).localeCompare(String(b.number), 'he', { numeric: true }));
 }
 
-function findVehicleByNumber(number) {
-    const numberKey = text => normalizeSearchText(text).replace(/\s+/g, '').replace(/^צ/, '');
-    const match = Object.entries(vehicles).find(([, vehicle]) => numberKey(vehicle.number) === numberKey(number));
-    return match ? Object.assign({ id: match[0] }, match[1]) : null;
+/* מוריד את הסימון "צ'" מההתחלה, אבל לא אות צ ששייכת למילה ("צפוני") */
+function cleanVehicleNumber(number) {
+    return String(number || '').trim().replace(/^צ(['׳’`]\s*|\s+|(?=\d))/, '').trim();
+}
+
+/* אותו צ' יכול להופיע בקטר, בקרון שלו ובמחסנים שונים, ולכן מוחזרת רשימה */
+function findVehiclesByNumber(number) {
+    const numberKey = text => normalizeSearchText(cleanVehicleNumber(text)).replace(/\s+/g, '');
+    return Object.entries(vehicles).map(([id, vehicle]) => Object.assign({ id }, vehicle))
+        .filter(vehicle => numberKey(vehicle.number) === numberKey(number));
 }
 
 /* הרשומות שנמצאות בצ', או הפריטים הכלליים של מחסן כש-vehicleId ריק */
@@ -6930,6 +6945,7 @@ function showHomeSearch(homeView) {
 function renderHome() {
     const content = document.getElementById('home-content');
     if (!content || !currentUser) return;
+    if (dragState) { dragState.needsRender = true; return; }   // לא מחליפים שורות באמצע גרירה
     const homeView = readHomeView();
     const searchText = showHomeSearch(homeView);
     let html;
@@ -6998,6 +7014,7 @@ function openMoveBar(row) {
 }
 
 function closeMoveBar() {
+    endDrag(false);
     moveSelection = null;
     showMoveBar();
 }
@@ -7008,40 +7025,137 @@ function moveSelectedRecord(direction) {
     const newPosition = position + direction;
     if (position < 0 || newPosition < 0 || newPosition >= moveList.length) return;
     moveList.splice(newPosition, 0, moveList.splice(position, 1)[0]);
-    const branch = DB_ROOT + (moveSelection.kind === 'vehicle' ? '/vehicles/' : '/items/');
-    const updates = {};
-    moveList.forEach((record, index) => { if (record.order !== index) updates[branch + record.id + '/order'] = index; });
-    trackWrite(database.ref().update(updates)).catch(() => {});
+    saveMoveOrder(moveSelection.kind, moveList);
     const row = findMoveRow();
     if (row) row.scrollIntoView({ block: 'nearest' });
 }
 
-const LONG_PRESS_MS = 500;
+function saveMoveOrder(kind, moveList) {
+    const branch = DB_ROOT + (kind === 'vehicle' ? '/vehicles/' : '/items/');
+    const updates = {};
+    moveList.forEach((record, index) => { if (record.order !== index) updates[branch + record.id + '/order'] = index; });
+    if (Object.keys(updates).length) trackWrite(database.ref().update(updates)).catch(() => {});
+}
+
+/* ---------- גרירה ----------
+   לחיצה ארוכה מרימה את השורה. גרירה מזיזה אותה, ושחרור במקום פותח את סרגל הפעולות. */
+let dragState = null;
+const DRAG_EDGE = 90;                      // קרוב לקצה המסך הרשימה נגללת מעצמה
+
+function startDrag(row, event) {
+    closeMoveBar();
+    const rows = Array.from(document.querySelectorAll('#home-body .' + row.classList[0] + '[data-move]'));
+    const boxes = rows.map(element => element.getBoundingClientRect());
+    const position = rows.indexOf(row);
+    const neighbor = position + 1 < rows.length ? position + 1 : position - 1;
+    dragState = {
+        row, rows, position, newPosition: position, pointerId: event.pointerId, hasMoved: false, needsRender: false,
+        centers: boxes.map(box => box.top + box.height / 2 + window.scrollY),
+        // המקום שהשורה תופסת, כולל הרווח בינה לבין השכנה
+        step: neighbor < 0 ? 0 : boxes[position].height + Math.max(0, boxes[Math.max(position, neighbor)].top - boxes[Math.min(position, neighbor)].bottom),
+        startX: event.clientX, startY: event.clientY, pointerY: event.clientY, startScroll: window.scrollY
+    };
+    row.classList.add('is-dragging');
+    document.getElementById('home-body').classList.add('is-sorting');
+    if (navigator.vibrate) navigator.vibrate(15);
+    requestAnimationFrame(scrollWhileDragging);
+}
+
+function updateDrag() {
+    const { row, rows, position, centers, step } = dragState;
+    const lastIndex = rows.length - 1;
+    const wantedShift = dragState.pointerY - dragState.startY + window.scrollY - dragState.startScroll;
+    const shift = Math.min(Math.max(wantedShift, centers[0] - centers[position] - 20), centers[lastIndex] - centers[position] + 20);
+    const center = centers[position] + shift;
+    let newPosition = position;
+    while (newPosition < lastIndex && center > centers[newPosition + 1] - step / 2) newPosition++;
+    while (newPosition > 0 && center < centers[newPosition - 1] + step / 2) newPosition--;
+    dragState.newPosition = newPosition;
+    row.style.transform = 'translateY(' + shift + 'px)';
+    rows.forEach((element, index) => {
+        if (element === row) return;
+        const offset = index > position && index <= newPosition ? -step : index < position && index >= newPosition ? step : 0;
+        element.style.transform = offset ? 'translateY(' + offset + 'px)' : '';
+    });
+}
+
+function scrollWhileDragging() {
+    if (!dragState) return;
+    if (dragState.hasMoved) {
+        const fromBottom = window.innerHeight - dragState.pointerY;
+        const speed = dragState.pointerY < DRAG_EDGE ? dragState.pointerY - DRAG_EDGE : fromBottom < DRAG_EDGE ? DRAG_EDGE - fromBottom : 0;
+        const scrollBefore = window.scrollY;
+        if (speed) window.scrollBy({ top: speed / 8, behavior: 'instant' });
+        if (window.scrollY !== scrollBefore) updateDrag();
+    }
+    requestAnimationFrame(scrollWhileDragging);
+}
+
+/* shouldSave שקרי - השורה חוזרת למקומה */
+function endDrag(shouldSave) {
+    if (!dragState) return;
+    const { row, rows, position, newPosition, needsRender } = dragState;
+    dragState = null;
+    document.getElementById('home-body').classList.remove('is-sorting');
+    row.classList.remove('is-dragging');
+    rows.forEach(element => { element.style.transform = ''; });
+    if (shouldSave && newPosition !== position) {
+        const [kind, id] = row.dataset.move.split(':');
+        const ids = rows.map(element => element.dataset.move.split(':')[1]);
+        ids.splice(newPosition, 0, ids.splice(position, 1)[0]);
+        // השורות זזות מיד, גם לפני שהשמירה חוזרת
+        const nextRow = rows[newPosition > position ? newPosition + 1 : newPosition];
+        if (nextRow) nextRow.before(row); else rows[rows.length - 1].after(row);
+        document.getElementById('home-content').renderedHtml = '';
+        // רשומה שנוספה בזמן הגרירה נשארת בסוף, ורשומה שנמחקה לא נכתבת
+        const rank = record => ids.includes(record.id) ? ids.indexOf(record.id) : ids.length;
+        saveMoveOrder(kind, getMoveList({ kind, id }).sort((a, b) => rank(a) - rank(b)));
+    }
+    if (needsRender) renderHome();
+}
+
+const LONG_PRESS_MS = 400;
 const LONG_PRESS_MAX_MOVE = 10;            // תזוזה גדולה יותר היא גלילה, לא לחיצה ארוכה
 function watchLongPress() {
     const content = document.getElementById('home-content');
     let pressTimer = null, pressStart = null, ignoreClick = false;
     const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
-    // כפתורי הכמות, העריכה והמחיקה פועלים כרגיל גם בלחיצה ממושכת
-    const findRow = event => event.target.closest('.qty-btn, .history-button') ? null : event.target.closest('[data-move]');
+    // כפתורי הכמות פועלים כרגיל גם בלחיצה ממושכת
+    const findRow = event => event.target.closest('.qty-btn') ? null : event.target.closest('[data-move]');
     content.addEventListener('pointerdown', event => {
         cancelPress();
         ignoreClick = false;
         const row = findRow(event);
         if (!row || !event.isPrimary || event.button !== 0) return;
         pressStart = { x: event.clientX, y: event.clientY };
-        pressTimer = setTimeout(() => { ignoreClick = true; if (row.isConnected) openMoveBar(row); }, LONG_PRESS_MS);
+        pressTimer = setTimeout(() => { pressTimer = null; ignoreClick = true; if (row.isConnected) startDrag(row, event); }, LONG_PRESS_MS);
     });
     content.addEventListener('pointermove', event => {
         if (pressTimer && Math.hypot(event.clientX - pressStart.x, event.clientY - pressStart.y) > LONG_PRESS_MAX_MOVE) cancelPress();
     });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach(name => content.addEventListener(name, cancelPress));
+    window.addEventListener('pointermove', event => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        dragState.pointerY = event.clientY;
+        if (!dragState.hasMoved && Math.hypot(event.clientX - dragState.startX, event.clientY - dragState.startY) <= LONG_PRESS_MAX_MOVE) return;
+        dragState.hasMoved = true;
+        updateDrag();
+    });
+    ['pointerup', 'pointercancel'].forEach(name => window.addEventListener(name, event => {
+        if (!dragState || event.pointerId !== dragState.pointerId) return;
+        const { row, hasMoved } = dragState;
+        endDrag(hasMoved && name === 'pointerup');
+        if (!hasMoved && row.isConnected) openMoveBar(row);
+    }));
+    // בלי זה הדפדפן גולל את הדף, או לוקח את הקישור או התמונה, במקום להזיז את השורה
+    content.addEventListener('touchmove', event => { if (dragState && event.cancelable) event.preventDefault(); }, { passive: false });
+    content.addEventListener('dragstart', event => { if (event.target.closest('[data-move]')) event.preventDefault(); });
     // לחיצה ארוכה באנדרואיד, קליק ימני, או מקש התפריט במקלדת
     content.addEventListener('contextmenu', event => {
         const row = findRow(event);
         if (!row) return;
         event.preventDefault();
-        if (pressTimer) { cancelPress(); ignoreClick = true; }
+        if (dragState || pressTimer) return;   // לחיצה ארוכה במגע: השורה כבר הורמה, או תורם מיד
         openMoveBar(row);
     });
     // שחרור האצבע אחרי לחיצה ארוכה לא פותח את השורה
@@ -7051,7 +7165,7 @@ function watchLongPress() {
         event.preventDefault();
         event.stopPropagation();
     }, true);
-    document.addEventListener('keydown', event => { if (event.key === 'Escape' && moveSelection) closeMoveBar(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && (moveSelection || dragState)) closeMoveBar(); });
 }
 
 function buildPlaceLink(href, iconName, title, details, count, attributes) {
@@ -7247,16 +7361,18 @@ function closeVehicleModal() {
 
 function saveVehicle(event) {
     event.preventDefault();
-    const number = document.getElementById('vehicle-number').value.trim().replace(/^צ['׳]?\s*/, '');
-    if (!number) { showToast("הכניסו מספר צ'", true); return; }
-    const sameNumber = findVehicleByNumber(number);
-    if (sameNumber && sameNumber.id !== editingVehicleId) {
-        showToast("צ' " + number + ' כבר רשום ב"' + siteName(resolveSiteId(sameNumber.siteId)) + '"', true);
+    const number = cleanVehicleNumber(document.getElementById('vehicle-number').value);
+    if (!number) { showToast("הכניסו מספר או שם לצ'", true); return; }
+    const siteId = document.getElementById('vehicle-site').value;
+    const type = document.getElementById('vehicle-type').value;
+    // התנגשות היא רק באותה רשימה: אותו סוג באותו מחסן
+    if (findVehiclesByNumber(number).some(vehicle => vehicle.id !== editingVehicleId && vehicle.type === type && resolveSiteId(vehicle.siteId) === siteId)) {
+        showToast(VEHICLE_TYPES[type] + " צ' " + number + ' כבר רשום ב"' + siteName(siteId) + '"', true);
         return;
     }
     const isEditing = !!editingVehicleId;
     const vehicleId = editingVehicleId || database.ref(DB_ROOT + '/vehicles').push().key;
-    const record = { number, type: document.getElementById('vehicle-type').value, siteId: document.getElementById('vehicle-site').value };
+    const record = { number, type, siteId };
     if (!isEditing) record.createdAt = Date.now();
     const previous = vehicles[vehicleId];
     if (previous && (previous.type !== record.type || resolveSiteId(previous.siteId) !== record.siteId)) record.order = null;   // רשימה אחרת - לסוף
@@ -7296,7 +7412,7 @@ function deleteVehicle(vehicleId) {
         showToast("אי אפשר למחוק צ' שרשום בו ציוד (" + countText(recordCount, 'פריט אחד', 'פריטים') + '). מחקו או העבירו את הציוד קודם.', true);
         return;
     }
-    if (!confirm("למחוק את צ' " + vehicle.number + '?')) return;
+    if (!confirm('למחוק את ' + VEHICLE_TYPES[vehicle.type] + " צ' " + vehicle.number + '?')) return;
     trackWrite(database.ref(DB_ROOT + '/vehicles/' + vehicleId).remove())
         .then(() => { showToast("הצ' נמחק"); location.hash = '#/type/' + resolveSiteId(vehicle.siteId) + '/' + vehicle.type; }).catch(() => {});
 }
