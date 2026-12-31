@@ -4292,6 +4292,13 @@
             font: inherit; font-size: 14px; cursor: pointer;
         }
         .category-chip[aria-pressed="true"] { background: var(--brand-blue-deep); border-color: var(--brand-blue-deep); color: #fff; font-weight: 600; }
+        /* בחירה מרובה והעברה לקטגוריה במסך הבית (מחסן כללי) */
+        .bulk-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--brand-blue); border-radius: 12px; background: var(--brand-blue-wash); color: var(--ink); }
+        .bulk-bar select { flex: 1 1 160px; min-width: 0; min-height: 44px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-soft); background: var(--surface, #fff); color: var(--ink); font: inherit; font-size: 14px; }
+        .bulk-bar .bulk-count { font-weight: 700; }
+        .bulk-checkbox { flex: none; width: 24px; height: 24px; accent-color: var(--brand-blue); cursor: pointer; }
+        .edit-row.is-selected { background: var(--brand-blue-wash); }
+        .select-toggle[aria-pressed="true"] { background: var(--brand-blue-deep); border-color: var(--brand-blue-deep); color: #fff; }
         .result-line { display: flex; align-items: center; gap: 12px; min-height: 32px; margin-bottom: 8px; color: var(--ink-muted); font-size: 14px; }
         .category-link, .history-button { background: none; border: none; color: var(--brand-blue); font: inherit; cursor: pointer; text-decoration: underline; padding: 8px 0; }
         .history-button { font-size: 14px; }
@@ -5136,6 +5143,10 @@ let duplicatedVehicleId = null;             // הצ' שממנו מעתיקים, 
 let moveSelection = null;                  // { kind: 'item' | 'vehicle', id, rowClass } - השורה שנבחרה בלחיצה ארוכה
 let editingSiteId = null;
 const homeSearchTexts = {};               // טקסט החיפוש של מסך הבית ושל כל מחסן
+let homeBulkKey = '';                     // המחסן הכללי שאליו שייכים סינון הקטגוריה והבחירה; משתנה במעבר מחסן
+let homeBulkCategory = '';                // סינון קטגוריה במסך הבית (מחסן כללי), '' = הכול
+let homeBulkSelectMode = false;           // מצב בחירה מרובה במסך הבית (מחסן כללי)
+const homeBulkSelected = new Set();       // מזהי רשומות שנבחרו להעברה לקטגוריה
 let itemFilter = { text: '', category: '', sort: 'name', stock: '' };
 let logFilter = { text: '', type: '', itemIds: null, itemName: '' };
 const openItems = new Set();               // הפריטים הפתוחים ברשימה
@@ -7120,8 +7131,8 @@ function watchLongPress() {
     const content = document.getElementById('home-content');
     let pressTimer = null, pressStart = null, ignoreClick = false;
     const cancelPress = () => { clearTimeout(pressTimer); pressTimer = null; };
-    // כפתורי הכמות פועלים כרגיל גם בלחיצה ממושכת
-    const findRow = event => event.target.closest('.qty-btn') ? null : event.target.closest('[data-move]');
+    // כפתורי הכמות ותיבות הסימון פועלים כרגיל גם בלחיצה ממושכת
+    const findRow = event => event.target.closest('.qty-btn, .bulk-checkbox, .bulk-bar, .category-chip') ? null : event.target.closest('[data-move]');
     content.addEventListener('pointerdown', event => {
         cancelPress();
         ignoreClick = false;
@@ -7252,12 +7263,31 @@ function buildTypeHtml(siteId, type) {
 function buildPlaceHtml(siteId, vehicleId, searchText) {
     const isAdmin = currentUser.role === 'admin';
     const isWholeSite = !vehicleId && siteKind(siteId) === 'general';
-    const records = getPlaceRecords(siteId, vehicleId).filter(record => !searchText || matchesSearch(searchText, [record.name, itemCategory(record), record.location]));
+    // סינון קטגוריה ובחירה מרובה שייכים למחסן אחד; במעבר מחסן מתחילים נקי
+    const bulkKey = siteId + '|' + vehicleId;
+    if (bulkKey !== homeBulkKey) {
+        homeBulkKey = bulkKey;
+        homeBulkCategory = '';
+        homeBulkSelectMode = false;
+        homeBulkSelected.clear();
+    }
+    const searched = getPlaceRecords(siteId, vehicleId).filter(record => !searchText || matchesSearch(searchText, [record.name, itemCategory(record), record.location]));
+    const records = homeBulkCategory ? searched.filter(record => itemCategory(record) === homeBulkCategory) : searched;
     const title = vehicleId ? vehicleName(vehicleId) : isWholeSite ? siteName(siteId) : 'פריטים כלליים';
     const subtitle = (vehicleId ? VEHICLE_TYPES[vehicles[vehicleId].type] + ' · ' : '') + (isWholeSite ? countText(records.length, 'פריט אחד', 'פריטים') : siteName(siteId));
     const backLink = isWholeSite ? ['#', 'כל המחסנים'] : vehicleId ? ['#/type/' + siteId + '/' + vehicles[vehicleId].type, VEHICLE_TYPE_PLURALS[vehicles[vehicleId].type] + ' · ' + siteName(siteId)] : ['#/site/' + siteId, siteName(siteId)];
-    // בתוצאות חיפוש חסרות שורות, ולכן אין בהן שינוי סדר
-    const rowAttribute = record => searchText ? '' : moveAttribute('item', record.id);
+    // בתוצאות חיפוש חסרות שורות, ולכן אין בהן שינוי סדר; במצב בחירה הגרירה כבויה כדי שלא תתנגש בסימון
+    const rowAttribute = record => searchText || (isWholeSite && homeBulkSelectMode) ? '' : moveAttribute('item', record.id);
+    // צ'יפים של קטגוריות, כמו בלשונית הפריטים: הספירה לפי החיפוש, לפני סינון הקטגוריה
+    const buildHomeChip = (category, label, count) =>
+        '<button type="button" class="category-chip" data-category="' + escapeHtml(category) + '" aria-pressed="' + (homeBulkCategory === category) +
+        '" onclick="selectHomeBulkCategory(this.dataset.category)">' + escapeHtml(label) + ' (' + count + ')</button>';
+    const categoryNames = Array.from(new Set(searched.map(itemCategory))).sort((a, b) => a.localeCompare(b, 'he'));
+    const chipsHtml = isWholeSite && categoryNames.length
+        ? '<div class="category-chips" role="group" aria-label="סינון לפי קטגוריה">' + buildHomeChip('', 'הכול', searched.length) +
+            categoryNames.map(name => buildHomeChip(name, name, searched.filter(record => itemCategory(record) === name).length)).join('') + '</div>'
+        : '';
+    const bulkBarHtml = isWholeSite && isAdmin && homeBulkSelectMode ? buildHomeBulkBar(records) : '';
     const contents = records.map(record => '<li class="content-row"' + rowAttribute(record) + '><span>' + escapeHtml(record.name) +
         (record.location && !vehicleId ? ' <small>' + escapeHtml(record.location) + '</small>' : '') + '</span>' +
         ((Number(record.quantity) || 0) > 0 ? '' : '<span class="status-badge status-out">חסר</span>') +
@@ -7265,8 +7295,13 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
     const editRows = records.map(record => {
         const group = findItemGroup(record.id);
         const name = escapeHtml(record.name);
+        const isSelected = isWholeSite && homeBulkSelectMode && homeBulkSelected.has(record.id);
+        const checkbox = isWholeSite && homeBulkSelectMode
+            ? '<input type="checkbox" class="bulk-checkbox" data-key="' + record.id + 'select" aria-label="בחירת ' + name + '"' + (isSelected ? ' checked' : '') +
+                ' onchange="toggleHomeBulkSelect(\'' + record.id + '\', this.checked)">'
+            : '';
         const quantityButton = (delta, sign, label) => '<button type="button" class="qty-btn" data-key="' + record.id + delta + '" onclick="changeQuantity(\'' + record.id + '\', ' + delta + ')" aria-label="' + label + ' ' + name + '">' + sign + '</button>';
-        return '<div class="edit-row"' + rowAttribute(record) + '>' +
+        return '<div class="edit-row' + (isSelected ? ' is-selected' : '') + '"' + rowAttribute(record) + '>' + checkbox +
             '<button type="button" class="edit-photo" data-key="' + record.id + 'photo" onclick="showItemCard(\'' + record.id + '\')" aria-label="פתיחת ' + name + '">' +
                 (group.thumb ? '<img class="item-thumb" src="' + escapeHtml(group.thumb) + '" alt="">'
                     : '<span class="item-thumb"><svg class="icon" aria-hidden="true"><use href="#icon-box" /></svg></span>') + '</button>' +
@@ -7278,14 +7313,90 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
     return '<a class="back-link" href="' + backLink[0] + '">› ' + escapeHtml(backLink[1]) + '</a>' +
         '<div class="home-title"><h2>' + escapeHtml(title) + '<small>' + escapeHtml(subtitle) + '</small></h2>' +
             '<button type="button" class="add-button" onclick="openItemModal(null, { siteId: \'' + siteId + '\', vehicleId: \'' + vehicleId + '\' })">+ הוסף פריט</button>' +
+            (isWholeSite && isAdmin ? '<button type="button" class="import-button select-toggle" aria-pressed="' + homeBulkSelectMode + '" onclick="toggleHomeBulkSelectMode()">בחירה</button>' : '') +
             (isAdmin && vehicleId ? '<button type="button" class="import-button" onclick="openVehicleModal(\'' + vehicleId + '\')">עריכת הצ\'</button>' +
                 '<button type="button" class="import-button" onclick="openDuplicateModal(\'' + vehicleId + '\')">שכפול ה' + VEHICLE_TYPES[vehicles[vehicleId].type] + '</button>' +
-                '<button type="button" class="btn-delete" onclick="deleteVehicle(\'' + vehicleId + '\')">מחיקת הצ\'</button>' : '') + (isWholeSite ? buildRenameButton(siteId, siteName(siteId)) : '') + '</div>' + (isWholeSite ? SEARCH_MARK : '') +
+                '<button type="button" class="btn-delete" onclick="deleteVehicle(\'' + vehicleId + '\')">מחיקת הצ\'</button>' : '') + (isWholeSite ? buildRenameButton(siteId, siteName(siteId)) : '') + '</div>' + (isWholeSite ? SEARCH_MARK + chipsHtml + bulkBarHtml : '') +
         (records.length && isWholeSite ? '<div class="home-panel">' + editRows + '</div>'
             : records.length ? '<h2 class="home-section">מה יש בפנים</h2><ul class="home-panel" style="padding:0">' + contents + '</ul>' +
             '<h2 class="home-section">עדכון כמויות</h2><div class="home-panel">' + editRows + '</div>'
+            : homeBulkCategory ? '<p class="empty-state">אין פריטים בקטגוריה "' + escapeHtml(homeBulkCategory) + '".</p>'
             : searchText ? '<p class="empty-state">' + escapeHtml('"' + searchText + '" לא קיים ב' + siteName(siteId) + '.') + '</p>'
             : '<p class="empty-state">אין כאן ציוד עדיין. הוסיפו את הפריט הראשון.</p>');
+}
+
+/* ---------- צ'יפים של קטגוריות ובחירה מרובה במסך הבית (מחסן כללי) ---------- */
+function selectHomeBulkCategory(category) {
+    homeBulkCategory = category;
+    renderHome();
+}
+
+function toggleHomeBulkSelectMode() {
+    homeBulkSelectMode = !homeBulkSelectMode;
+    if (!homeBulkSelectMode) homeBulkSelected.clear();
+    renderHome();
+}
+
+function toggleHomeBulkSelect(itemId, isChecked) {
+    if (isChecked) homeBulkSelected.add(itemId); else homeBulkSelected.delete(itemId);
+    renderHome();
+}
+
+/* הרשומות המוצגות כרגע במחסן הכללי, אחרי חיפוש וסינון קטגוריה */
+function homeBulkDisplayedRecords() {
+    const [siteId, vehicleId] = homeBulkKey.split('|');
+    const searchText = (homeSearchTexts[siteId] || '').trim();
+    const searched = getPlaceRecords(siteId, vehicleId).filter(record => !searchText || matchesSearch(searchText, [record.name, itemCategory(record), record.location]));
+    return homeBulkCategory ? searched.filter(record => itemCategory(record) === homeBulkCategory) : searched;
+}
+
+function toggleHomeBulkSelectAll() {
+    const displayed = homeBulkDisplayedRecords();
+    const allSelected = displayed.length > 0 && displayed.every(record => homeBulkSelected.has(record.id));
+    displayed.forEach(record => { if (allSelected) homeBulkSelected.delete(record.id); else homeBulkSelected.add(record.id); });
+    renderHome();
+}
+
+function buildHomeBulkBar(records) {
+    const selectedCount = records.filter(record => homeBulkSelected.has(record.id)).length;
+    const allSelected = records.length > 0 && selectedCount === records.length;
+    const categoryNames = Array.from(new Set(Object.values(categories).map(cat => cat.name))).sort((a, b) => a.localeCompare(b, 'he'));
+    if (!categoryNames.length) categoryNames.push('כללי');
+    return '<div class="bulk-bar" role="group" aria-label="בחירה מרובה">' +
+        '<button type="button" class="import-button" onclick="toggleHomeBulkSelectAll()">' + (allSelected ? 'נקה הכול' : 'בחר הכול') + '</button>' +
+        '<span class="bulk-count">נבחרו ' + selectedCount + '</span>' +
+        '<select id="bulk-category" aria-label="קטגוריה להעברה"><option value="">בחרו קטגוריה…</option>' +
+            categoryNames.map(name => '<option value="' + escapeHtml(name) + '">' + escapeHtml(name) + '</option>').join('') + '</select>' +
+        '<button type="button" class="add-button" onclick="bulkMoveToCategory()">העבר לקטגוריה</button>' +
+        '<button type="button" class="import-button" onclick="toggleHomeBulkSelectMode()">סיום בחירה</button></div>';
+}
+
+/* מעביר את כל הפריטים שנבחרו לקטגוריה אחת בעדכון אחד.
+   הקטגוריה משותפת לכל הרשומות של אותו שם, כמו בעריכת פריט, ולכן העדכון חל על כל הרשומות של כל פריט שנבחר. */
+function bulkMoveToCategory() {
+    if (!currentUser || currentUser.role !== 'admin') { showToast('העברה לקטגוריה היא למנהל בלבד', true); return; }
+    const target = (document.getElementById('bulk-category') || {}).value || '';
+    if (!homeBulkSelected.size) { showToast('בחרו פריטים קודם', true); return; }
+    if (!target) { showToast('בחרו קטגוריה', true); return; }
+    const updates = {};
+    const moved = [];
+    const seen = new Set();
+    homeBulkSelected.forEach(id => {
+        const group = findItemGroup(id);
+        (group ? group.records : (items[id] ? [Object.assign({ id }, items[id])] : [])).forEach(record => {
+            if (seen.has(record.id) || itemCategory(record) === target) return;
+            seen.add(record.id);
+            updates[DB_ROOT + '/items/' + record.id + '/category'] = target;
+            updates[DB_ROOT + '/items/' + record.id + '/updatedAt'] = Date.now();
+            moved.push(record);
+        });
+    });
+    if (!moved.length) { showToast('הפריטים שנבחרו כבר בקטגוריה "' + target + '"'); return; }
+    moved.forEach(record => addLogEntry(updates, record.id, record.name, 0, Number(record.quantity) || 0, 'קטגוריה הועברה ל: ' + target));
+    if (!syncState.isConnected) showToast('אין חיבור. ההעברה תישמר כשהחיבור יחזור - אל תסגרו את האפליקציה.', true);
+    trackWrite(database.ref().update(updates))
+        .then(() => { homeBulkSelected.clear(); homeBulkSelectMode = false; showToast('הועברו ' + moved.length + ' פריטים לקטגוריה "' + target + '"'); renderHome(); })
+        .catch(() => {});
 }
 
 /* siteId יכול להיות גם HOME_TITLE_ID - הכותרת של מסך הבית */
