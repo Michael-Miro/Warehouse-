@@ -108,3 +108,7 @@ firebase deploy --only hosting
   `icons/apple-touch-icon.png`, רשומים ב-`manifest.webmanifest`). קובץ
   המקור הוא `icons/logo-556-emblem.png`. אייקון שכבר הותקן במסך הבית עשוי
   לדרוש הסרה והוספה מחדש כדי להתעדכן.
+  שימו לב: קבצי ה-PNG בתיקיית `icons/` עדיין לא נמצאים בריפו ב-GitHub, כי
+  הכלי של Muse מעביר רק קבצי טקסט; יש להעלות אותם ידנית דרך GitHub web UI
+  לתיקיית `icons/`. הקבצים כבר נמצאים ב-Firebase Hosting, כך שהאתר החי עובד
+  גם בלעדיהם בריפו, אבל העתקה חדשה של הריפו תהיה חסרה אותם.
