@@ -7353,6 +7353,9 @@ function selectHomeBulkCategory(category) {
 }
 
 function toggleHomeBulkSelectMode() {
+    // סרגל הגרירה פתוח והבחירה לא יכולים לחיות יחד: כפתור "בחירה" שנלחץ כשהסרגל פתוח
+    // חייב קודם לסגור אותו, כדי שלחיצה ארוכה קודמת לא תחסום את המעבר למצב בחירה.
+    closeMoveBar();
     homeBulkSelectMode = !homeBulkSelectMode;
     if (!homeBulkSelectMode) homeBulkSelected.clear();
     renderHome();
