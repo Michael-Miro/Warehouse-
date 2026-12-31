@@ -102,6 +102,9 @@ firebase deploy --only hosting
   (Authentication ← Users) או דרך "שכחתי סיסמה" של Firebase Auth.
 - אין סיסמאות בקוד. ה-`apiKey` שבקובץ הוא מפתח לקוח ציבורי של Firebase,
   בדיוק כמו בריפו של פלוגה ב'.
-- אין קבצי אייקונים בריפו; הכותרת משתמשת באייקון SVG מובנה. אם רוצים אייקון
-  להתקנה במסך הבית, אפשר להוסיף `icons/icon-192.png` ו-`icons/icon-512.png`
-  ולהוסיף אותם ל-`manifest.webmanifest`.
+- **לוגו אגד 556**: סמל האגד מופיע בכותרת האפליקציה (לחיצה עליו מובילה למסך
+  הבית), במסך הכניסה, וכאייקון ההתקנה למסך הבית (`icons/icon-192.png`,
+  `icons/icon-512.png`, `icons/icon-maskable-512.png`,
+  `icons/apple-touch-icon.png`, רשומים ב-`manifest.webmanifest`). קובץ
+  המקור הוא `icons/logo-556-emblem.png`. אייקון שכבר הותקן במסך הבית עשוי
+  לדרוש הסרה והוספה מחדש כדי להתעדכן.

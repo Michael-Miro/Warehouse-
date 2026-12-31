@@ -3,7 +3,7 @@
 // - Fonts and the Firebase / Excel libraries: saved copy first, refreshed in the background.
 // - Database and login traffic is never cached (Firebase handles that itself).
 const APP_CACHE = 'warehouse-app-v1';
-const APP_SHELL = ['./', 'index.html', 'manifest.webmanifest'];
+const APP_SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png', 'icons/apple-touch-icon.png'];
 const CACHEABLE_HOSTS = ['www.gstatic.com', 'fonts.googleapis.com', 'fonts.gstatic.com', 'cdnjs.cloudflare.com'];
 // Libraries the page needs to start; saved at install so the app opens offline right after the first visit
 const LIBRARY_URLS = [
