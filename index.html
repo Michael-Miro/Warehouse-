@@ -6964,15 +6964,20 @@ function countText(count, single, plural) {
     return count === 1 ? single : count + ' ' + plural;
 }
 
-/* החיפוש בבית הוא בכל המחסנים, ובתוך מחסן רק בו. מחזיר את הטקסט של המסך הנוכחי */
+/* החיפוש בבית הוא בכל המחסנים, ובתוך מחסן, צ' או פריטים כלליים רק בו. מחזיר את הטקסט של המסך הנוכחי */
 const SEARCH_MARK = '<!--search-->';
 function showHomeSearch(homeView) {
-    const scope = homeView.view === 'home' ? 'home' : homeView.view === 'site' ? homeView.siteId : '';
+    const scope = homeView.view === 'home' ? 'home' : homeView.view === 'site' ? homeView.siteId
+        : homeView.view === 'vehicle' ? homeView.vehicleId
+        : homeView.view === 'general' ? 'general:' + homeView.siteId : '';
     const input = document.getElementById('search-home');
     document.getElementById('home-search-bar').style.display = scope ? '' : 'none';
     if (!scope) return '';
     if (input.scope !== scope) { input.scope = scope; input.value = homeSearchTexts[scope] || ''; }
-    const hint = scope === 'home' ? "חיפוש פריט או צ' בכל המחסנים" : 'חיפוש ב' + siteName(scope);
+    const hint = scope === 'home' ? "חיפוש פריט או צ' בכל המחסנים"
+        : homeView.view === 'vehicle' ? (vehicles[homeView.vehicleId] ? 'חיפוש ב' + vehicleName(homeView.vehicleId) : "חיפוש בצ'")
+        : homeView.view === 'general' ? 'חיפוש בפריטים הכלליים'
+        : 'חיפוש ב' + siteName(scope);
     input.placeholder = hint;
     input.setAttribute('aria-label', hint);
     return input.value.trim();
@@ -6988,9 +6993,9 @@ function renderHome() {
     if (!dataLoaded.items || !dataLoaded.vehicles) html = '<p class="empty-state">טוען…</p>';
     else if (homeView.view === 'site') html = siteKind(homeView.siteId) === 'general' ? buildPlaceHtml(homeView.siteId, '', searchText) : buildSiteHtml(homeView.siteId, searchText);
     else if (homeView.view === 'type') html = buildTypeHtml(homeView.siteId, homeView.type);
-    else if (homeView.view === 'general') html = buildPlaceHtml(homeView.siteId, '', '');
+    else if (homeView.view === 'general') html = buildPlaceHtml(homeView.siteId, '', searchText);
     else if (homeView.view === 'vehicle') html = vehicles[homeView.vehicleId]
-        ? buildPlaceHtml(resolveSiteId(vehicles[homeView.vehicleId].siteId), homeView.vehicleId, '')
+        ? buildPlaceHtml(resolveSiteId(vehicles[homeView.vehicleId].siteId), homeView.vehicleId, searchText)
         : '<a class="back-link" href="#">› למסך הבית</a><p class="empty-state">הצ\' הזה כבר לא רשום במערכת.</p>';
     else html = buildSitesHtml(searchText);
     if (content.renderedHtml === html) { showMoveBar(); return; }
@@ -7358,7 +7363,7 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
             : records.length ? '<h2 class="home-section">מה יש בפנים</h2><ul class="home-panel" style="padding:0">' + contents + '</ul>' +
             '<h2 class="home-section">עדכון כמויות</h2><div class="home-panel">' + editRows + '</div>'
             : homeBulkCategory ? '<p class="empty-state">אין פריטים בקטגוריה "' + escapeHtml(homeBulkCategory) + '".</p>'
-            : searchText ? '<p class="empty-state">' + escapeHtml('"' + searchText + '" לא קיים ב' + siteName(siteId) + '.') + '</p>'
+            : searchText ? '<p class="empty-state">' + escapeHtml('"' + searchText + '" לא קיים ב' + (vehicleId ? vehicleName(vehicleId) : siteName(siteId)) + '.') + '</p>'
             : '<p class="empty-state">אין כאן ציוד עדיין. הוסיפו את הפריט הראשון.</p>');
 }
 
