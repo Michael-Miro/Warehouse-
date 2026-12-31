@@ -4428,6 +4428,9 @@
             justify-content: center;
             box-shadow: 0 0 0 2px var(--brand-gold), 0 4px 14px rgba(0, 0, 0, 0.45);
             flex-shrink: 0;
+            border: none;
+            padding: 0;
+            cursor: pointer;
         }
         .logo-svg .icon { width: 34px; height: 34px; color: #fff; }
         .login-logo-svg {
@@ -4712,7 +4715,7 @@
     <div id="app-shell" style="display:none">
         <header class="header">
             <div class="header-content">
-                <div class="logo-svg" aria-hidden="true"><svg class="icon"><use href="#icon-warehouse" /></svg></div>
+                <button type="button" class="logo-svg" onclick="goHome()" aria-label="מסך הבית"><svg class="icon" aria-hidden="true"><use href="#icon-warehouse" /></svg></button>
                 <div class="header-titles">
                     <span class="header-unit">556</span>
                     <h1 id="header-title">מחסן</h1>
