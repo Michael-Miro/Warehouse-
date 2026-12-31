@@ -5145,6 +5145,7 @@ let editingSiteId = null;
 const homeSearchTexts = {};               // טקסט החיפוש של מסך הבית ושל כל מחסן
 let homeBulkKey = '';                     // המחסן הכללי שאליו שייכים סינון הקטגוריה והבחירה; משתנה במעבר מחסן
 let homeBulkCategory = '';                // סינון קטגוריה במסך הבית (מחסן כללי), '' = הכול
+let homeBulkSearchText = '';              // טקסט החיפוש שבו השתמשה בניית התצוגה האחרונה (בנתיב general אין שורת חיפוש)
 let homeBulkSelectMode = false;           // מצב בחירה מרובה במסך הבית (מחסן כללי)
 const homeBulkSelected = new Set();       // מזהי רשומות שנבחרו להעברה לקטגוריה
 let itemFilter = { text: '', category: '', sort: 'name', stock: '' };
@@ -7272,6 +7273,7 @@ function buildPlaceHtml(siteId, vehicleId, searchText) {
         homeBulkSelected.clear();
     }
     const searched = getPlaceRecords(siteId, vehicleId).filter(record => !searchText || matchesSearch(searchText, [record.name, itemCategory(record), record.location]));
+    homeBulkSearchText = searchText || '';
     const records = homeBulkCategory ? searched.filter(record => itemCategory(record) === homeBulkCategory) : searched;
     const title = vehicleId ? vehicleName(vehicleId) : isWholeSite ? siteName(siteId) : 'פריטים כלליים';
     const subtitle = (vehicleId ? VEHICLE_TYPES[vehicles[vehicleId].type] + ' · ' : '') + (isWholeSite ? countText(records.length, 'פריט אחד', 'פריטים') : siteName(siteId));
@@ -7345,7 +7347,7 @@ function toggleHomeBulkSelect(itemId, isChecked) {
 /* הרשומות המוצגות כרגע במחסן הכללי, אחרי חיפוש וסינון קטגוריה */
 function homeBulkDisplayedRecords() {
     const [siteId, vehicleId] = homeBulkKey.split('|');
-    const searchText = (homeSearchTexts[siteId] || '').trim();
+    const searchText = homeBulkSearchText;
     const searched = getPlaceRecords(siteId, vehicleId).filter(record => !searchText || matchesSearch(searchText, [record.name, itemCategory(record), record.location]));
     return homeBulkCategory ? searched.filter(record => itemCategory(record) === homeBulkCategory) : searched;
 }
